@@ -1,0 +1,184 @@
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { AuthLayout } from '@/pages/auth/AuthLayout'
+import { Logo } from '@/components/common/Logo'
+import { RoleSelector } from '@/components/common/RoleSelector'
+import { Button, type ButtonStatus } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { homeFor, useSession } from '@/services/session'
+import { loginSchema, type LoginValues } from '@/lib/validators'
+import type { Role } from '@/types/domain'
+
+/** Sign in. Mock only: any email + password works; role comes from the selector. */
+export function LoginPage() {
+  const { login } = useSession()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [status, setStatus] = useState<ButtonStatus>('idle')
+  const [showPassword, setShowPassword] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { role: 'care_manager', email: '', password: '', keepSignedIn: true },
+  })
+
+  const role = watch('role')
+  const keepSignedIn = watch('keepSignedIn')
+
+  const onSubmit = handleSubmit(async (values) => {
+    setStatus('loading')
+    await new Promise((r) => setTimeout(r, 700))
+    const name = values.email.split('@')[0]?.replace(/[._-]+/g, ' ').trim() || 'Sample user'
+    const formatted = name.charAt(0).toUpperCase() + name.slice(1)
+    login(
+      { name: `${formatted} (sample)`, email: values.email, role: values.role },
+      values.keepSignedIn,
+    )
+    setStatus('success')
+    await new Promise((r) => setTimeout(r, 600))
+    const from = (location.state as { from?: string } | null)?.from
+    navigate(from && from !== '/' ? from : homeFor(values.role), { replace: true })
+  })
+
+  return (
+    <AuthLayout
+      title="Built for care teams who work the list, not the dashboard."
+      subtitle="RiskLens turns approved data mappings into a ranked, explainable worklist. Roles, scores and outcomes in this demo are sample data, not real results."
+      highlights={[
+        'Scores you can trust, proven against a baseline',
+        'Reasons shown for every member',
+        'Human approval at every step',
+      ]}
+    >
+      <div className="mb-8 flex items-center justify-between">
+        <Logo />
+        <Link
+          to="/"
+          className="text-sm font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          Back to gateway
+        </Link>
+      </div>
+
+      <div className="rounded-card border border-border bg-surface p-6 shadow-card sm:p-8 dark:shadow-none">
+        <h1 className="font-heading text-2xl font-bold tracking-tight">Sign in to RiskLens</h1>
+        <p className="mt-1.5 text-sm text-muted">
+          Demo build: any email and password will sign you in as the selected role.
+        </p>
+
+        <form className="mt-6 flex flex-col gap-5" onSubmit={onSubmit} noValidate>
+          <RoleSelector
+            value={role}
+            onChange={(r: Role) => setValue('role', r, { shouldValidate: true })}
+            name="login"
+            label="Sign in as"
+          />
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="[EMAIL]"
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? 'email-error' : undefined}
+              {...register('email')}
+            />
+            {errors.email && (
+              <p id="email-error" className="text-xs font-medium text-danger">
+                {errors.email.message}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              <button
+                type="button"
+                onClick={() =>
+                  toast.info('Password reset is handled by [EMAIL] in this sample build.')
+                }
+                className="text-xs font-semibold text-accent underline-offset-4 hover:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                className="pr-12"
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'password-error' : undefined}
+                {...register('password')}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+              </button>
+            </div>
+            {errors.password && (
+              <p id="password-error" className="text-xs font-medium text-danger">
+                {errors.password.message}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label htmlFor="keep-signed-in" className="font-medium text-muted">
+              Keep me signed in
+            </Label>
+            <Switch
+              id="keep-signed-in"
+              checked={keepSignedIn}
+              onCheckedChange={(v) => setValue('keepSignedIn', v)}
+              aria-label="Keep me signed in"
+            />
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            status={status}
+            disabled={status !== 'idle'}
+          >
+            {status === 'idle' && (
+              <>
+                Sign in
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
+              </>
+            )}
+          </Button>
+        </form>
+
+        <p className="mt-6 text-sm text-muted">
+          New to RiskLens?{' '}
+          <Link to="/register" className="font-semibold text-accent underline-offset-4 hover:underline">
+            Create an account
+          </Link>
+        </p>
+      </div>
+    </AuthLayout>
+  )
+}

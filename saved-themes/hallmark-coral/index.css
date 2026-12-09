@@ -1,0 +1,188 @@
+/* Hallmark · shape: app screen · theme: coral (light+dark) · genre: modern-minimal */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Coral Stationery Geometry */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    /* Tailwind HSL-channel tokens (Hallmark Coral light stationery) */
+    --background: 33 19% 94%; /* #F3F0ED — warm grey-stone paper */
+    --surface: 40 38% 98.5%; /* #FDFCFA — cream cotton card stock */
+    --surface-chrome: 36 28% 97%; /* #F9F8F5 — sidebar/topbar cotton */
+    --surface-2: 30 16% 90%; /* #EAE6E1 — nested paper well */
+    --border: 30 14% 83%; /* #DAD4CE — warm stone hairline */
+    --foreground: 20 20% 12%; /* #251D18 — deep espresso print ink */
+    --muted: 24 14% 37%; /* #6C5C51 — warm umber (>=5.15:1 on nested well) */
+    --muted-strong: 22 18% 26%; /* #4E3F36 */
+
+    /* Pressed Terracotta Coral brand & interactive UI tokens */
+    --primary-brand: 11 67% 43%; /* #B73F24 */
+    --primary-hover-hsl: 11 72% 35%; /* #9A3119 */
+    --primary-dark-hsl: 20 20% 13%; /* #281F1B */
+    --mint-hsl: 146 28% 91%; /* #E2EEE7 — botanical sage soft surface */
+    --bg-accent-hsl: 14 75% 95%; /* #FCEDE9 */
+    --navy-hsl: 20 20% 13%; /* #281F1B — dark espresso stationery board */
+
+    --accent: 11 67% 43%; /* #B73F24 — >=5.44:1 on cotton & #FDFDFB */
+    --accent-strong: 11 72% 35%; /* #9A3119 — >=6.56:1 on #FCEDE9 blush */
+    --accent-soft: 14 75% 95%; /* #FCEDE9 — warm coral blush tint */
+    --on-accent: 40 40% 99%; /* #FDFDFB */
+
+    /* Botanical Sage — quiet verified/approval badge & outreach status */
+    --sage-hsl: 148 42% 24%; /* #23573B — 7.07:1 on #E2EEE7 */
+    --sage-soft-hsl: 146 28% 91%; /* #E2EEE7 */
+
+    /* Warm Honey Ochre Gold — classic stationery secondary highlight */
+    --gold-hsl: 34 74% 40%; /* #B1701B */
+    --gold-text-hsl: 32 76% 31%; /* #8B5313 — >=5.61:1 on #FAF1E0 */
+    --gold-light-hsl: 40 82% 72%; /* #F2CB7D — on espresso dark panels */
+    --gold-soft-hsl: 40 72% 93%; /* #FAF1E0 */
+    --coral-bright-hsl: 13 82% 68%; /* #F0876A — coral highlight on espresso panels */
+
+    /* Status — feedback only */
+    --success: 148 42% 28%;
+    --warning: 34 86% 44%;
+    --danger: 3 72% 46%;
+
+    /* Coral cotton-edge letterpress light elevation & crisp dark flat surfaces */
+    --shadow-card: 0 1px 0 hsl(40 60% 99% / 0.9) inset, 0 1px 2px hsl(20 20% 12% / 0.06), 0 8px 20px -10px hsl(20 20% 12% / 0.08);
+    --shadow-card-hover: 0 1px 0 hsl(40 60% 99% / 0.95) inset, 0 4px 12px hsl(20 20% 12% / 0.08), 0 12px 26px -12px hsl(20 20% 12% / 0.12);
+    --shadow-dialog: 0 24px 48px -12px hsl(20 20% 12% / 0.24);
+    --shadow-dark-card: none;
+    --shadow-dark-card-hover: none;
+    --shadow-dark-dialog: 0 24px 64px -12px hsl(20 25% 4% / 0.72);
+  }
+
+  .dark {
+    /* Hallmark Coral Dark Mode — warm charcoal ground + stepped card lightness + apricot-coral */
+    --background: 24 13% 10%; /* #1D1916 — warm charcoal ground (no #000) */
+    --surface-chrome: 24 13% 12%; /* #231E1B — sidebar/topbar */
+    --surface: 22 12% 15%; /* #2B2522 — elevated card stock (+5% L step) */
+    --surface-2: 22 11% 19.5%; /* #37302C — nested paper groove */
+    --border: 23 10% 26%; /* #49413C — warm stone hairline */
+    --foreground: 36 30% 92%; /* #F1ECE4 — warm linen ink (no #fff) */
+    --muted: 30 11% 66%; /* #B2A89F — warm taupe (>=5.54:1 on #37302C) */
+    --muted-strong: 32 14% 77%; /* #CDC5BC */
+
+    --primary-brand: 13 82% 67%; /* #F08466 — warm apricot-coral */
+    --primary-hover-hsl: 14 88% 75%; /* #F7A187 */
+    --primary-dark-hsl: 20 25% 10%; /* #201713 */
+    --mint-hsl: 148 24% 18%; /* #23392D */
+    --bg-accent-hsl: 13 38% 20%; /* #462820 */
+    --navy-hsl: 24 13% 10%; /* #1D1916 */
+
+    --accent: 13 82% 67%; /* #F08466 — >=6.84:1 with #201713 */
+    --accent-strong: 14 88% 75%; /* #F7A187 — >=7.51:1 on #2B2522 */
+    --accent-soft: 13 38% 20%; /* #462820 — deep terracotta tint */
+    --on-accent: 20 25% 10%; /* #201713 */
+
+    --sage-hsl: 146 46% 66%; /* #80D0A3 — 6.79:1 on #23392D */
+    --sage-soft-hsl: 148 24% 18%; /* #23392D */
+
+    --gold-hsl: 38 78% 64%; /* #EBB65C */
+    --gold-text-hsl: 39 82% 68%; /* #F0C16A */
+    --gold-light-hsl: 40 82% 72%; /* #F2CB7D */
+    --gold-soft-hsl: 36 34% 17%; /* #3A2E1D */
+    --coral-bright-hsl: 13 82% 67%; /* #F08466 */
+
+    --success: 146 46% 64%;
+    --warning: 39 86% 62%;
+    --danger: 4 86% 71%;
+    --shadow-card: var(--shadow-dark-card);
+    --shadow-card-hover: var(--shadow-dark-card-hover);
+    --shadow-dialog: var(--shadow-dark-dialog);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    caret-color: hsl(var(--accent));
+  }
+
+  body {
+    overflow-x: clip;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.2);
+  }
+
+  /* Instant visible focus ring for keyboard navigation */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--accent));
+    outline-offset: 2px;
+  }
+
+  :where(button, [role='button']):active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: hsl(var(--muted) / 0.85);
+  }
+
+  /* Subtle scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+}
+
+@layer utilities {
+  /* Skeleton shimmer — transform-only, disabled under reduced motion */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    .shimmer::after {
+      animation: none;
+    }
+    :where(button, [role='button']):active:not(:disabled) {
+      transform: none;
+    }
+  }
+}

@@ -1,0 +1,250 @@
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { PageHeader } from '@/components/common/PageHeader'
+import { PageTransition } from '@/components/common/PageTransition'
+import { StatCard } from '@/components/common/StatCard'
+import { Reveal } from '@/components/common/Reveal'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useEvidence } from '@/services/api/hooks'
+import { useChartColors } from '@/hooks/useChartColors'
+
+/** Chart tooltip styled to tokens (literal colours — SVG attrs don't resolve CSS vars). */
+function ChartTooltip({ active, payload, label, colors }: any) {
+  if (!active || !payload?.length) return null
+  return (
+    <div
+      className="rounded-control border px-3 py-2 text-xs shadow-card"
+      style={{ background: colors.surface, borderColor: colors.grid, color: colors.text }}
+    >
+      <p className="mb-1 font-semibold">{label}</p>
+      {payload.map((entry: any) => (
+        <p key={entry.dataKey} style={{ color: entry.color }}>
+          {entry.name}: {entry.value}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function CaughtChart() {
+  const { data } = useEvidence()
+  const colors = useChartColors()
+  if (!data) return <Skeleton className="h-72 w-full rounded-card" />
+
+  return (
+    <div className="h-72 w-full" role="img" aria-label="Line chart: events caught by model versus baseline as members worked increases; model line solid, baseline dashed, marker at pilot cohort N. Sample data.">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data.caughtCurve} margin={{ top: 10, right: 16, bottom: 4, left: 10 }}>
+          <CartesianGrid stroke={colors.grid} strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="n"
+            tick={{ fill: colors.muted, fontSize: 11 }}
+            tickFormatter={(n: number) => n.toLocaleString('en-US')}
+            axisLine={{ stroke: colors.grid }}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fill: colors.muted, fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            label={{
+              value: 'Events caught (12-mo)',
+              angle: -90,
+              position: 'insideLeft',
+              offset: 0,
+              style: { textAnchor: 'middle', fill: colors.muted, fontSize: 11 },
+            }}
+          />
+          <RechartsTooltip content={<ChartTooltip colors={colors} />} cursor={{ stroke: colors.grid }} />
+          <Legend
+            wrapperStyle={{ fontSize: 12, color: colors.muted }}
+            formatter={(value: string) => <span style={{ color: colors.muted }}>{value}</span>}
+          />
+          <ReferenceLine
+            x={data.pilotN}
+            stroke={colors.muted}
+            strokeDasharray="4 4"
+            label={{ value: 'Pilot cohort N', position: 'insideTopRight', fill: colors.muted, fontSize: 11 }}
+          />
+          <Line
+            type="monotone"
+            dataKey="model"
+            name="Model"
+            stroke={colors.accent}
+            strokeWidth={2.5}
+            dot={{ r: 3, fill: colors.accent, strokeWidth: 0 }}
+            activeDot={{ r: 5 }}
+          />
+          <Line
+            type="monotone"
+            dataKey="baseline"
+            name="Random baseline"
+            stroke={colors.muted}
+            strokeWidth={2}
+            strokeDasharray="6 5"
+            dot={false}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+function CalibrationChart() {
+  const { data } = useEvidence()
+  const colors = useChartColors()
+  if (!data) return <Skeleton className="h-72 w-full rounded-card" />
+
+  return (
+    <div className="h-72 w-full" role="img" aria-label="Bar chart: predicted versus observed admissions per 100 members, by risk fifth. Sample data.">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data.calibration} margin={{ top: 10, right: 16, bottom: 4, left: 10 }} barGap={6}>
+          <CartesianGrid stroke={colors.grid} strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="quintile"
+            tick={{ fill: colors.muted, fontSize: 11 }}
+            axisLine={{ stroke: colors.grid }}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fill: colors.muted, fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            label={{
+              value: 'per 100 members',
+              angle: -90,
+              position: 'insideLeft',
+              offset: 0,
+              style: { textAnchor: 'middle', fill: colors.muted, fontSize: 11 },
+            }}
+          />
+          <RechartsTooltip content={<ChartTooltip colors={colors} />} cursor={{ fill: colors.accentSoft }} />
+          <Legend
+            wrapperStyle={{ fontSize: 12 }}
+            formatter={(value: string) => <span style={{ color: colors.muted }}>{value}</span>}
+          />
+          <Bar dataKey="predicted" name="Predicted" fill={colors.accent} radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar dataKey="observed" name="Observed" fill={colors.muted} fillOpacity={0.35} radius={[4, 4, 0, 0]} maxBarSize={36} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+/** Evidence report: stats, events-caught line chart, calibration by fifths, method note. */
+export function EvidencePage() {
+  const { data, isLoading } = useEvidence()
+
+  return (
+    <PageTransition>
+      <PageHeader
+        title="Evidence report"
+        description="How the model performed in the retrospective pilot window and how it was measured."
+      />
+
+      <Tabs defaultValue="cohort">
+        <TabsList aria-label="Evidence sections">
+          <TabsTrigger value="cohort" indicatorId="evidence">
+            Events caught vs N
+          </TabsTrigger>
+          <TabsTrigger value="calibration" indicatorId="evidence">
+            Calibration by fifths
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {isLoading || !data
+            ? [...Array(4)].map((_, i) => <Skeleton key={i} className="h-36 rounded-card" />)
+            : data.stats.map((stat, i) => (
+                <Reveal key={stat.id} index={i}>
+                  <StatCard stat={stat} className="h-full" />
+                </Reveal>
+              ))}
+        </div>
+
+        <TabsContent value="cohort">
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="rounded-card border border-border bg-surface p-6 shadow-card lg:col-span-7 dark:shadow-none">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-heading text-base font-semibold">
+                  Events caught as capacity grows
+                </h2>
+                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted-strong dark:text-muted">
+                  <span aria-hidden className="h-3 w-5 rounded-sm border-t-2 border-dashed border-muted" />
+                  dashed = baseline
+                </span>
+              </div>
+              <CaughtChart />
+            </div>
+
+            <div className="rounded-card border border-border bg-surface p-6 shadow-card lg:col-span-5 dark:shadow-none">
+              <h2 className="font-heading text-base font-semibold">Calibration</h2>
+              <p className="mt-1 text-xs text-muted">
+                Predicted risk against what actually happened. Closer is better.
+              </p>
+              <ul className="mt-5 flex flex-col gap-3.5">
+                {(data?.calibration ?? []).map((pt) => {
+                  const maxVal = Math.max(...(data?.calibration ?? []).map((p) => Math.max(p.predicted, p.observed)), 1)
+                  return (
+                    <li key={pt.quintile} className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-foreground">{pt.quintile}</span>
+                        <span className="font-semibold tabular-nums text-muted">
+                          {pt.predicted}% / {pt.observed}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                        <div
+                          className="h-full rounded-full bg-primary dark:bg-accent"
+                          style={{ width: `${Math.min(100, (pt.observed / maxVal) * 100)}%` }}
+                        />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+              <p className="mt-5 text-xs text-muted">Each line shows predicted / observed.</p>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="calibration">
+          <div className="rounded-card border border-border bg-surface p-6 shadow-card dark:shadow-none">
+            <div className="mb-4">
+              <h2 className="font-heading text-base font-semibold">
+                Calibration by risk fifth
+              </h2>
+              <p className="mt-1 text-xs text-muted">
+                Predicted vs observed admissions per 100 members in each fifth of predicted risk.
+              </p>
+            </div>
+            <CalibrationChart />
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      <div className="mt-6 rounded-card border border-border bg-surface p-6 shadow-card dark:shadow-none">
+        <h2 className="font-heading text-base font-semibold">How this was measured</h2>
+        <ul className="mt-4 flex flex-col gap-3">
+          {(data?.measuredNote ?? []).map((paragraph, i) => (
+            <li key={i} className="text-sm leading-relaxed text-muted">
+              {paragraph}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </PageTransition>
+  )
+}

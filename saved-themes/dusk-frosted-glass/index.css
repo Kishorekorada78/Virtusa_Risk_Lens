@@ -1,0 +1,233 @@
+/* Hallmark · shape: app screen · theme: dusk (frosted glass light+dark) · genre: modern-minimal · signature: dusk: mist/periwinkle-apricot/glass */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Dusk Frosted & Smoked Glass Geometry */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 18px;
+
+    /* Glass system parameters */
+    --glass-blur: 18px;
+    --glass-opacity: 0.74;
+    --glass-chrome-opacity: 0.78;
+
+    /* Tailwind HSL-channel tokens (Dusk light morning mist + crystal glass) */
+    --background: 228 26% 91.5%; /* #E4E6EF — cool twilight morning mist */
+    --surface: 232 45% 98%; /* #F8F8FC — translucent frosted crystal base */
+    --surface-chrome: 232 36% 96.5%; /* #F3F4F9 — sidebar/topbar frosted glass */
+    --surface-2: 228 22% 91%; /* #E3E5ED — recessed bone-mist well */
+    --border: 228 20% 82%; /* #C8CCDA — crisp crystal hairline */
+    --foreground: 236 30% 15%; /* #1B1C32 — deep twilight indigo ink */
+    --muted: 234 18% 37%; /* #4D516F — cool slate secondary (>=6.2:1) */
+    --muted-strong: 235 24% 27%; /* #343755 */
+
+    --atmosphere-1: 232 45% 87%;
+    --atmosphere-2: 34 55% 91%;
+    --atmosphere-3: 228 24% 87%;
+    --bg-atmosphere:
+      radial-gradient(ellipse 68% 54% at 14% 12%, hsl(var(--atmosphere-1) / 0.72), transparent 64%),
+      radial-gradient(ellipse 58% 48% at 88% 18%, hsl(var(--atmosphere-2) / 0.65), transparent 62%),
+      radial-gradient(ellipse 72% 60% at 52% 94%, hsl(var(--atmosphere-3) / 0.52), transparent 68%);
+
+    /* Dusk Periwinkle-Iris primary accent & twilight navy showcase */
+    --primary-brand: 238 66% 52%; /* #3439D5 */
+    --primary-hover-hsl: 238 68% 42%; /* #2227B4 */
+    --primary-dark-hsl: 236 26% 15%; /* #1C1E30 */
+    --mint-hsl: 172 34% 91%; /* #E0F0EE — cool glacier mint tint */
+    --bg-accent-hsl: 236 75% 94%; /* #E4E6FB */
+    --navy-hsl: 236 26% 15%; /* #1C1E30 — smoked dusk showcase card */
+
+    --accent: 238 66% 52%; /* #3439D5 — >=7.05:1 on frosted glass & white */
+    --accent-strong: 238 68% 42%; /* #2227B4 — >=8.42:1 on mist tint */
+    --accent-soft: 236 75% 94%; /* #E4E6FB — frosted periwinkle veil */
+    --on-accent: 240 40% 99%; /* #FBFBFD */
+
+    /* Cool Glacier Mint — quiet verified/approval badge & outreach status */
+    --sage-hsl: 174 48% 24%; /* #205B55 — 6.68:1 on glacier tint */
+    --sage-soft-hsl: 172 34% 91%; /* #E0F0EE */
+
+    /* Warm Dusk Apricot — Dusk signature secondary highlight */
+    --gold-hsl: 32 76% 42%; /* #BC711A */
+    --gold-text-hsl: 28 80% 31%; /* #8E4B10 — >=5.88:1 on soft apricot */
+    --gold-light-hsl: 36 88% 72%; /* #F6C479 — warm apricot on smoked showcase */
+    --gold-soft-hsl: 34 88% 93%; /* #FDEFDD */
+    --coral-bright-hsl: 236 90% 77%; /* #9097F9 — periwinkle highlight on dark showcase */
+
+    /* Status — feedback only */
+    --success: 174 48% 28%;
+    --warning: 32 86% 44%;
+    --danger: 348 74% 46%;
+
+    /* Lit top specular glass edge + soft depth shadow (light crystal glass) */
+    --shadow-card: inset 0 1px 0 hsl(0 0% 100% / 0.92), inset 0 0 0 1px hsl(236 45% 98% / 0.58), 0 12px 32px -14px hsl(235 30% 24% / 0.14), 0 2px 6px -1px hsl(235 28% 20% / 0.06);
+    --shadow-card-hover: inset 0 1px 0 hsl(0 0% 100% / 0.96), inset 0 0 0 1px hsl(236 60% 99% / 0.72), 0 16px 38px -12px hsl(235 32% 24% / 0.18), 0 4px 10px -2px hsl(235 28% 20% / 0.08);
+    --shadow-dialog: inset 0 1px 0 hsl(0 0% 100% / 0.94), inset 0 0 0 1px hsl(236 45% 98% / 0.65), 0 28px 60px -16px hsl(235 32% 18% / 0.24);
+    --shadow-btn: inset 0 1px 0 hsl(0 0% 100% / 0.32), 0 4px 14px -4px hsl(238 66% 40% / 0.28);
+
+    --shadow-dark-card: inset 0 1px 0 hsl(232 60% 98% / 0.14), inset 0 0 0 1px hsl(232 45% 90% / 0.06), 0 24px 52px -22px hsl(236 38% 4% / 0.72);
+    --shadow-dark-card-hover: inset 0 1px 0 hsl(232 70% 99% / 0.20), inset 0 0 0 1px hsl(232 55% 92% / 0.10), 0 28px 56px -20px hsl(236 38% 4% / 0.78);
+    --shadow-dark-dialog: inset 0 1px 0 hsl(232 60% 98% / 0.16), inset 0 0 0 1px hsl(232 45% 90% / 0.08), 0 32px 72px -16px hsl(236 40% 3% / 0.85);
+    --shadow-dark-btn: inset 0 1px 0 hsl(0 0% 100% / 0.36), 0 4px 16px -4px hsl(236 60% 12% / 0.45);
+  }
+
+  .dark {
+    /* Hallmark Dusk Dark Mode — twilight slate ground + smoked glass + luminous periwinkle & apricot */
+    --glass-blur: 22px;
+    --glass-opacity: 0.68;
+    --glass-chrome-opacity: 0.72;
+
+    --background: 236 22% 10.5%; /* #151621 — deep twilight slate */
+    --surface-chrome: 236 22% 13%; /* #1A1B28 — smoked chrome sidebar/topbar */
+    --surface: 235 22% 16.5%; /* #212233 — smoked glass card base */
+    --surface-2: 235 20% 21%; /* #2B2D40 — nested dark well */
+    --border: 235 18% 28%; /* #3B3D54 — crisp smoked glass rim */
+    --foreground: 230 35% 94%; /* #EAECF5 — moonlit crisp ink */
+    --muted: 232 16% 68%; /* #A0A4BA — cool twilight silver (>=5.68:1) */
+    --muted-strong: 232 22% 79%; /* #BEC1D5 */
+
+    --atmosphere-1: 238 38% 18%;
+    --atmosphere-2: 32 40% 17%;
+    --atmosphere-3: 236 28% 14%;
+
+    --primary-brand: 236 86% 76%; /* #8D94F6 — luminous dusk periwinkle */
+    --primary-hover-hsl: 236 92% 83%; /* #ACB1FC */
+    --primary-dark-hsl: 236 42% 11%; /* #101228 */
+    --mint-hsl: 172 28% 18%; /* #213B37 */
+    --bg-accent-hsl: 237 36% 22%; /* #24264C */
+    --navy-hsl: 236 22% 10.5%; /* #151621 */
+
+    --accent: 236 86% 76%; /* #8D94F6 — >=6.78:1 with #101228 ink */
+    --accent-strong: 236 92% 83%; /* #ACB1FC — >=8.16:1 on smoked card */
+    --accent-soft: 237 36% 22%; /* #24264C — twilight periwinkle veil */
+    --on-accent: 236 42% 11%; /* #101228 */
+
+    --sage-hsl: 170 52% 66%; /* #7BD5C6 — 7.02:1 on #213B37 */
+    --sage-soft-hsl: 172 28% 18%; /* #213B37 */
+
+    --gold-hsl: 34 82% 70%; /* #F1BB74 — warm dusk apricot */
+    --gold-text-hsl: 35 86% 74%; /* #F6C684 */
+    --gold-light-hsl: 36 88% 72%; /* #F6C479 */
+    --gold-soft-hsl: 32 34% 18%; /* #3E2F1E */
+    --coral-bright-hsl: 236 86% 76%; /* #8D94F6 */
+
+    --success: 170 52% 64%;
+    --warning: 35 86% 64%;
+    --danger: 352 86% 72%;
+    --shadow-card: var(--shadow-dark-card);
+    --shadow-card-hover: var(--shadow-dark-card-hover);
+    --shadow-dialog: var(--shadow-dark-dialog);
+    --shadow-btn: var(--shadow-dark-btn);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    caret-color: hsl(var(--accent));
+  }
+
+  body {
+    overflow-x: clip;
+    background-image: var(--bg-atmosphere);
+    background-attachment: fixed;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.2);
+  }
+
+  /* Instant visible focus ring for keyboard navigation */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--accent));
+    outline-offset: 2px;
+  }
+
+  :where(button, [role='button']):active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: hsl(var(--muted) / 0.85);
+  }
+
+  /* Subtle scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+}
+
+@layer utilities {
+  /* Dusk frosted crystal (light) & smoked obsidian glass (dark) with lit specular top rim */
+  .bg-surface.shadow-card,
+  .bg-surface.lg\:shadow-card,
+  .bg-surface.shadow-dialog,
+  .bg-surface.glass-surface {
+    --tw-bg-opacity: var(--glass-opacity);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.38);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.38);
+  }
+
+  .dark .dark\:bg-surface-chrome.shadow-card,
+  .dark .dark\:bg-surface-chrome.lg\:shadow-card,
+  .dark .dark\:bg-surface-chrome.glass-surface {
+    --tw-bg-opacity: var(--glass-chrome-opacity);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.38);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.38);
+  }
+
+  /* Skeleton shimmer — transform-only, disabled under reduced motion */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    .shimmer::after {
+      animation: none;
+    }
+    :where(button, [role='button']):active:not(:disabled) {
+      transform: none;
+    }
+  }
+}

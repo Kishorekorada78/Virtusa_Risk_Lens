@@ -1,0 +1,203 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · audited: RiskLens design tokens */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Emerald Nexus palette — brand & semantic hex tokens */
+    --primary: #059669;
+    --primary-hover: #047857;
+    --primary-dark: #064E3B;
+    --mint: #D1FAE5;
+
+    --bg-main: #F8FAFC;
+    --bg-card: #FFFFFF;
+    --bg-dark: #0F172A;
+    --bg-accent: #ECFDF5;
+
+    --text-primary: #0F172A;
+    --text-secondary: #64748B;
+    --text-inverse: #FFFFFF;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+
+    /* Tailwind HSL-channel tokens (light mode) */
+    --background: 210 40% 98%; /* #F8FAFC */
+    --surface: 0 0% 100%; /* #FFFFFF */
+    --surface-chrome: 0 0% 100%; /* #FFFFFF */
+    --surface-2: 210 40% 96.1%; /* #F1F5F9 */
+    --border: 214.3 31.8% 91.4%; /* #E2E8F0 */
+    --foreground: 222.2 47.4% 11.2%; /* #0F172A */
+    --muted: 215.4 16.3% 46.9%; /* #64748B */
+    --muted-strong: 215.3 25% 34%; /* #415064 — ≥4.5:1 on #F1F5F9 */
+
+    /* Brand & Classic SaaS Cobalt Blue + Emerald Green tokens:
+       Light mode combines pure White/Slate surfaces, Midnight Navy headings,
+       Royal Cobalt Blue (#2563EB / #1D4ED8) for primary SaaS controls/nav/charts,
+       Emerald Green (#059669 / #047857 / #D1FAE5) for brand mark, approvals & positive trends,
+       and Warm Champagne Gold (#9A5B13 / #FEF5DA) for priority spotlights. */
+    --primary-brand: 161.4 93.5% 30.4%; /* #059669 */
+    --primary-hover-hsl: 162.9 93.5% 24.3%; /* #047857 */
+    --primary-dark-hsl: 164.2 85.7% 16.5%; /* #064E3B */
+    --mint-hsl: 149.3 80.4% 90%; /* #D1FAE5 */
+    --bg-accent-hsl: 151.8 81% 95.9%; /* #ECFDF5 */
+    --navy-hsl: 222.2 47.4% 11.2%; /* #0F172A */
+
+    --accent: 221.2 83.2% 53.3%; /* #2563EB — ≥5.17:1 with white */
+    --accent-strong: 224.3 76.3% 48%; /* #1D4ED8 — ≥6.25:1 on #EFF6FF */
+    --accent-soft: 214 100% 97%; /* #EFF6FF — Ice Blue soft highlight */
+    --on-accent: 0 0% 100%; /* #FFFFFF */
+
+    /* Warm Champagne Gold — classic premium secondary highlight */
+    --gold-hsl: 38 78% 43%; /* #C38218 — ≥3.1:1 icons & borders */
+    --gold-text-hsl: 32 78% 34%; /* #9A5B13 — ≥5.1:1 text on white/light grey */
+    --gold-light-hsl: 41 85% 69%; /* #F3C96B — light gold text over dark navy sections */
+    --gold-soft-hsl: 45 90% 93%; /* #FEF5DA — soft champagne surface */
+    --blue-bright-hsl: 217 91% 68%; /* #60A5FA — cobalt highlight on dark navy showcase */
+
+    /* Status — feedback only */
+    --success: 142.1 76.2% 36.3%; /* #16A34A */
+    --warning: 37.7 92.1% 50.2%; /* #F59E0B */
+    --danger: 0 72.2% 50.6%; /* #DC2626 */
+
+    /* Restrained card & dialog elevation */
+    --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.06);
+    --shadow-card-hover: 0 6px 24px rgba(15, 23, 42, 0.08);
+    --shadow-dialog: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    --shadow-dark-card: 0 8px 28px hsl(0 0% 0% / 0.42);
+    --shadow-dark-card-hover: 0 10px 32px hsl(0 0% 0% / 0.52);
+    --shadow-dark-dialog: 0 24px 64px -12px hsl(0 0% 0% / 0.8);
+  }
+
+  .dark {
+    /* Black + Grey + Blue + Green Dark Mode (neutral obsidian canvas & grey cards, blue primary UI, green signals) */
+    --background: 222 20% 5%; /* #0A0C10 — Obsidian Black */
+    --surface: 220 17% 9.5%; /* #13171F — Charcoal Grey cards */
+    --surface-chrome: 218 25% 6.3%; /* #0C0F14 — Chrome sidebar/topbar surface */
+    --surface-2: 220 16% 14%; /* #1D232E — Slate Grey nested surfaces */
+    --border: 220 15% 20%; /* #2B3240 — Neutral Grey hairline borders */
+    --foreground: 210 25% 96%; /* #F2F5F9 — Crisp near-white text */
+    --muted: 218 12% 65%; /* #9BA3B2 — Neutral grey secondary text (≥6.4:1 on #1D232E) */
+    --muted-strong: 218 16% 76%; /* #B8C0CE */
+
+    /* Green (Emerald) for brand mark, pipeline checks, sparklines & positive/raised signals */
+    --primary-brand: 158 76% 44%; /* #1BC488 */
+    --primary-hover-hsl: 160 76% 36%; /* #16A371 */
+    --primary-dark-hsl: 162 52% 14%; /* #11372D */
+    --mint-hsl: 160 48% 16%; /* #153D32 */
+    --bg-accent-hsl: 217 45% 14%; /* #142034 */
+    --navy-hsl: 222 20% 5%; /* #0A0C10 */
+
+    /* Blue for primary interactive controls, active navigation, links, badges & charts */
+    --accent: 217 91% 66%; /* #5999FA / #60A5FA */
+    --accent-strong: 213 94% 72%; /* #74B3FC */
+    --accent-soft: 217 48% 16%; /* #152238 */
+    --on-accent: 222 20% 6%; /* #0C0E13 (7.7:1 contrast on #5999FA) */
+
+    /* Warm Champagne Gold — classic premium accent on black & grey */
+    --gold-hsl: 40 78% 63%; /* #EAB959 (9.98:1 on #13171F) */
+    --gold-text-hsl: 40 82% 66%; /* #EEBF60 */
+    --gold-light-hsl: 41 85% 69%; /* #F3C96B */
+    --gold-soft-hsl: 39 42% 13%; /* #2F2513 (8.0:1 with #EAB959) */
+    --blue-bright-hsl: 217 91% 68%;
+
+    /* Feedback colours lightened for ≥4.5:1 text contrast on dark surfaces */
+    --success: 142 69% 58%;
+    --warning: 43 96% 56%;
+    --danger: 0 91% 71%;
+    --shadow-card: var(--shadow-dark-card);
+    --shadow-card-hover: var(--shadow-dark-card-hover);
+    --shadow-dialog: var(--shadow-dark-dialog);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    caret-color: hsl(var(--accent));
+  }
+
+  body {
+    overflow-x: clip;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.2);
+  }
+
+  /* Instant visible focus ring for keyboard navigation */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--accent));
+    outline-offset: 2px;
+  }
+
+  :where(button, [role='button']):active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: hsl(var(--muted) / 0.85);
+  }
+
+  /* Subtle scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+}
+
+@layer utilities {
+  /* Skeleton shimmer — transform-only, disabled under reduced motion */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    .shimmer::after {
+      animation: none;
+    }
+    :where(button, [role='button']):active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
