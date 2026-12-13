@@ -13,6 +13,13 @@ const STEP_ICONS: Record<string, LucideIcon> = {
   'step-work': Rocket,
 }
 
+const CARE_STEP_DETAILS: Record<string, { label: string; caption: string }> = {
+  'step-upload': { label: 'Add records', caption: 'Add clinical records to begin' },
+  'step-map': { label: 'Clinical review', caption: 'Care team reviews the information' },
+  'step-score': { label: 'Assess needs', caption: 'Waiting for clinical review' },
+  'step-work': { label: 'Plan outreach', caption: 'Care team follow-up plan' },
+}
+
 /**
  * Pipeline progress card: four steps with animated check marks and a
  * connecting line that draws on view.
@@ -27,7 +34,7 @@ export function PipelineCard() {
   if (isError || !data) {
     return (
       <ErrorState
-        title="Could not load pipeline status"
+        title="Could not load care pathway status"
         error={error}
         onRetry={() => void refetch()}
         isRetrying={isFetching}
@@ -43,15 +50,15 @@ export function PipelineCard() {
   return (
     <div
       className="card-surface p-6"
-      aria-label={`Pipeline: ${data.steps.map((s) => `${s.label} ${s.status}`).join(', ')}`}
+      aria-label={`Care pathway: ${data.steps.map((s) => `${CARE_STEP_DETAILS[s.id]?.label ?? s.label} ${s.status}`).join(', ')}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-accent" aria-hidden />
-          <h2 className="font-heading text-base font-semibold">Pipeline progress</h2>
+          <h2 className="font-heading text-base font-semibold">Care pathway progress</h2>
         </div>
         <span className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-muted-strong dark:text-muted">
-          {showSample ? 'Sample pipeline state' : data.datasetName ?? 'Active pipeline'}
+          {showSample ? 'Sample care pathway' : data.datasetName ? 'Clinical records ready' : 'Care pathway active'}
         </span>
       </div>
       {data.steps.length === 0 ? (
@@ -97,14 +104,16 @@ export function PipelineCard() {
                     )}
                   </span>
                   <span className={cn('text-xs font-bold', step.status === 'upcoming' ? 'text-muted' : 'text-foreground')}>
-                    {step.label}
+                    {CARE_STEP_DETAILS[step.id]?.label ?? step.label}
                   </span>
                   {step.id === 'step-map' && (
                     <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted-strong dark:text-muted">
                       Human step
                     </span>
                   )}
-                  <span className="hidden text-[11px] leading-tight text-muted sm:block">{step.caption}</span>
+                  <span className="hidden text-[11px] leading-tight text-muted sm:block">
+                    {CARE_STEP_DETAILS[step.id]?.caption ?? step.caption}
+                  </span>
                 </li>
               )
             })}

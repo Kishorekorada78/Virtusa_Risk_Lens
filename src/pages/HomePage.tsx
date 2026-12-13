@@ -128,7 +128,7 @@ function WhyThisMember({ focusMemberId, showSample }: { focusMemberId: string; s
             <h2 className="font-heading text-base font-semibold">Why this member</h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            No scored members yet. Once a Data Engineer uploads a CSV extract, approves column mappings, and runs scoring, the highest-risk member appears here.
+            No members are ready for follow-up yet. After health information is reviewed, the person with the greatest need for care will appear here.
           </p>
         </div>
         <Link
@@ -337,14 +337,14 @@ export function HomePage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             {showSample
-              ? 'Sample data, not real results. Showing a demo state of the pilot workspace.'
-              : `Prioritised outreach queue and model provenance${user?.org ? ` for ${user.org}` : ' for your care team'}.`}
+              ? 'Sample clinical information. This is a demonstration of the care workspace.'
+              : `Priority follow-up list and care review summary${user?.org ? ` for ${user.org}` : ' for your care team'}.`}
           </p>
         </div>
         {data.modelProvenance && (
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="neutral">{data.modelProvenance.modelVersion}</Badge>
-            <Badge variant="soft">Horizon: {data.modelProvenance.predictionHorizon}</Badge>
+            <Badge variant="neutral">Clinical risk review</Badge>
+            <Badge variant="soft">Follow-up period: {data.modelProvenance.predictionHorizon}</Badge>
           </div>
         )}
       </header>

@@ -13,6 +13,8 @@ import { MembersPage } from '@/pages/MembersPage'
 import { MemberPage } from '@/pages/MemberPage'
 import { EvidencePage } from '@/pages/EvidencePage'
 import { AuditPage } from '@/pages/AuditPage'
+import { ProfilePage } from '@/pages/ProfilePage'
+import { SettingsPage } from '@/pages/SettingsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import type { Role } from '@/types/domain'
 
@@ -44,6 +46,8 @@ export function App() {
           <Route path="/member/:id" element={<RequireRole roles={CM}><MemberPage /></RequireRole>} />
           <Route path="/evidence" element={<RequireRole roles={BOTH}><EvidencePage /></RequireRole>} />
           <Route path="/audit" element={<RequireRole roles={BOTH}><AuditPage /></RequireRole>} />
+          <Route path="/profile" element={<RequireRole roles={BOTH}><ProfilePage /></RequireRole>} />
+          <Route path="/settings" element={<RequireRole roles={BOTH}><SettingsPage /></RequireRole>} />
         </Route>
 
         <Route path="/app" element={<RoleLanding />} />

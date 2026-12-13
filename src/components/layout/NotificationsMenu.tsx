@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react'
+import { Bell, CheckCircle2 } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,13 +21,23 @@ export function TopBarNotifications() {
           </button>
         </DropdownMenuTrigger>
       </Tip>
-      <DropdownMenuContent align="end" className="w-80 p-0">
-        <p className="px-3 pb-1 pt-3 text-xs font-semibold text-muted">
-          Notifications
-        </p>
-        <p className="px-3 py-4 text-xs text-muted">
-          You are all caught up. Workflow updates appear in the Audit log and Worklist.
-        </p>
+      <DropdownMenuContent align="end" sideOffset={8} className="workspace-floating-glass w-[min(22rem,calc(100vw-2rem))] p-0">
+        <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Notifications</h2>
+            <p className="mt-0.5 text-xs text-muted">Care workspace updates</p>
+          </div>
+          <Bell className="h-4 w-4 text-accent" aria-hidden />
+        </div>
+        <div className="flex flex-col items-center px-5 py-7 text-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
+            <CheckCircle2 className="h-5 w-5" aria-hidden />
+          </span>
+          <p className="mt-3 text-sm font-semibold text-foreground">You’re all caught up</p>
+          <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted">
+            New care pathway and outreach updates will appear here.
+          </p>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   )

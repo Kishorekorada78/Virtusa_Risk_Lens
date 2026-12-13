@@ -14,7 +14,7 @@ export type SidebarMode = 'expanded' | 'collapsed' | 'hidden'
 
 const WORKSPACE_LABELS = {
   care_manager: 'Care-team workspace',
-  data_engineer: 'Data-engineering workspace',
+  data_engineer: 'Clinical data workspace',
 } as const
 
 const WIDTH_FOR_MODE: Record<SidebarMode, number> = {
@@ -32,9 +32,11 @@ const WIDTH_FOR_MODE: Record<SidebarMode, number> = {
 export function Sidebar({
   mode,
   onModeChange,
+  onPointerLeave,
 }: {
   mode: SidebarMode
   onModeChange: (next: SidebarMode) => void
+  onPointerLeave?: () => void
 }) {
   const { user } = useSession()
   const reduceMotion = useReducedMotion()
@@ -61,6 +63,7 @@ export function Sidebar({
       ref={asideRef}
       aria-label="Sidebar"
       aria-hidden={isHidden}
+      onMouseLeave={onPointerLeave}
       initial={false}
       animate={{
         width: WIDTH_FOR_MODE[mode],
@@ -72,7 +75,7 @@ export function Sidebar({
         if (isHidden) setFullyHidden(true)
       }}
       className={cn(
-        'hidden shrink-0 overflow-hidden lg:flex lg:py-3',
+        'relative z-20 hidden shrink-0 overflow-hidden lg:flex lg:py-3',
         isHidden && 'pointer-events-none',
         fullyHidden && 'invisible',
       )}
@@ -159,7 +162,7 @@ export function Sidebar({
               <p className="mt-2.5 flex items-center gap-1.5 px-1 text-[11px] text-muted">
                 <Activity className="h-3 w-3 shrink-0 text-primary" aria-hidden />
                 <span className="truncate">
-                  {IS_MOCK_MODE ? 'Mock preview · sample data' : 'Connected API mode'}
+                  {IS_MOCK_MODE ? 'Sample care information' : 'Care records connected'}
                 </span>
               </p>
             </>

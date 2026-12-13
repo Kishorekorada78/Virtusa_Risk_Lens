@@ -49,8 +49,8 @@ export function homeFor(role: Role): string {
 
 export function routesFor(role: Role): string[] {
   return role === 'data_engineer'
-    ? ['/upload', '/mapping', '/evidence', '/audit']
-    : ['/home', '/worklist', '/members', '/evidence', '/audit']
+    ? ['/upload', '/mapping', '/evidence', '/audit', '/profile', '/settings']
+    : ['/home', '/worklist', '/members', '/evidence', '/audit', '/profile', '/settings']
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {

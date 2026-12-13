@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -12,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { initialsOfName } from '@/lib/format'
-import { IS_MOCK_MODE } from '@/services/api'
 import { useSession } from '@/services/session'
 
 const ROLE_LABEL: Record<string, string> = {
@@ -20,7 +18,7 @@ const ROLE_LABEL: Record<string, string> = {
   data_engineer: 'Data engineer',
 }
 
-/** Profile menu: profile, settings (sample-only), sign out. */
+/** Account menu with profile and workspace settings links. */
 export function ProfileMenu() {
   const { user, logout } = useSession()
   const navigate = useNavigate()
@@ -41,7 +39,7 @@ export function ProfileMenu() {
           <ChevronDown className="hidden h-4 w-4 text-muted md:inline" aria-hidden />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="workspace-floating-glass">
         <DropdownMenuLabel>Signed in as</DropdownMenuLabel>
         <div className="flex flex-col gap-1 px-3 pb-2">
           <span className="text-sm font-semibold text-foreground">{user.name}</span>
@@ -51,27 +49,11 @@ export function ProfileMenu() {
           </Badge>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() =>
-            toast.info(
-              IS_MOCK_MODE
-                ? 'Profile editing is out of scope for this sample build.'
-                : `${user.name} (${ROLE_LABEL[user.role]})${user.org ? ` · ${user.org}` : ''}`,
-            )
-          }
-        >
+        <DropdownMenuItem onSelect={() => navigate('/profile')}>
           <UserRound aria-hidden />
           Profile
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() =>
-            toast.info(
-              IS_MOCK_MODE
-                ? 'Settings are sample-only in this build.'
-                : 'Role and organization permissions are managed by your backend administrator.',
-            )
-          }
-        >
+        <DropdownMenuItem onSelect={() => navigate('/settings')}>
           <Settings aria-hidden />
           Settings
         </DropdownMenuItem>

@@ -50,6 +50,7 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>(readSidebarMode)
+  const [edgeSidebarOpen, setEdgeSidebarOpen] = useState(false)
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
@@ -72,10 +73,31 @@ export function AppShell() {
       : sidebarMode === 'collapsed'
         ? PanelLeftClose
         : PanelLeft
+  const displayedSidebarMode = sidebarMode === 'hidden' && edgeSidebarOpen ? 'expanded' : sidebarMode
 
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <Sidebar mode={sidebarMode} onModeChange={updateSidebarMode} />
+    <div className="workspace-shell flex h-dvh overflow-hidden">
+      {sidebarMode === 'hidden' && (
+        <button
+          type="button"
+          aria-label="Reveal navigation"
+          title="Move your pointer here to reveal navigation"
+          onMouseEnter={() => setEdgeSidebarOpen(true)}
+          onFocus={() => setEdgeSidebarOpen(true)}
+          onClick={() => {
+            setEdgeSidebarOpen(false)
+            updateSidebarMode('expanded')
+          }}
+          className="fixed inset-y-0 left-0 z-10 hidden w-3 cursor-e-resize border-0 bg-transparent focus-visible:bg-accent/15 lg:block"
+        />
+      )}
+      <Sidebar
+        mode={displayedSidebarMode}
+        onModeChange={updateSidebarMode}
+        onPointerLeave={() => {
+          if (sidebarMode === 'hidden') setEdgeSidebarOpen(false)
+        }}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="shrink-0 lg:px-6 lg:pt-3">
