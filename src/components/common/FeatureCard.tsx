@@ -18,7 +18,7 @@ export function FeatureCard({
   return (
     <div
       className={cn(
-        'rounded-card border border-border bg-surface p-6 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-accent/40 hover:shadow-card-hover dark:shadow-none dark:hover:border-accent/40',
+        'gateway-glass card-surface p-6',
         className,
       )}
     >

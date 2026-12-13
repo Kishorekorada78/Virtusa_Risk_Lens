@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from 'react'
 import { useLocation, Outlet } from 'react-router-dom'
-import { Menu, Search } from 'lucide-react'
-import { Sidebar } from '@/components/layout/Sidebar'
+import { Menu, PanelLeft, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Sidebar, type SidebarMode } from '@/components/layout/Sidebar'
 import { SidebarNav } from '@/components/layout/SidebarNav'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { CommandPalette } from '@/components/layout/CommandPalette'
@@ -10,14 +10,38 @@ import { ProfileMenu } from '@/components/layout/ProfileMenu'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { PageTransition } from '@/components/common/PageTransition'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { Tip } from '@/components/ui/tooltip'
 import { useSession } from '@/services/session'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+const SIDEBAR_STORAGE_KEY = 'risklens.sidebar.mode'
+
+function readSidebarMode(): SidebarMode {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_STORAGE_KEY)
+    if (raw === 'expanded' || raw === 'collapsed' || raw === 'hidden') return raw
+  } catch {
+    // Storage unavailable (private mode) — fall back to expanded.
+  }
+  return 'expanded'
+}
+
+const NEXT_SIDEBAR_MODE: Record<SidebarMode, SidebarMode> = {
+  expanded: 'collapsed',
+  collapsed: 'hidden',
+  hidden: 'expanded',
+}
+
+const SIDEBAR_TOGGLE_LABEL: Record<SidebarMode, string> = {
+  expanded: 'Collapse sidebar',
+  collapsed: 'Hide sidebar',
+  hidden: 'Show sidebar',
+}
 
 /**
- * App shell: collapsible sidebar (drawer on mobile), top bar with breadcrumb,
- * command palette (Cmd/Ctrl+K), notifications, theme toggle, profile menu.
- * Page content transitions with fade + 8px slide between routes.
+ * App shell: 3-state animated desktop sidebar (drawer on mobile), glass top bar
+ * with sidebar toggle, breadcrumb, command palette (Cmd/Ctrl+K), notifications,
+ * theme toggle, and profile menu.
  */
 export function AppShell() {
   const { user } = useSession()
@@ -25,20 +49,37 @@ export function AppShell() {
   const mainRef = useRef<HTMLDivElement>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>(readSidebarMode)
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
   }, [pathname])
 
+  const updateSidebarMode = (next: SidebarMode) => {
+    setSidebarMode(next)
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage failures in restricted contexts.
+    }
+  }
+
   if (!user) return null
+
+  const ToggleIcon =
+    sidebarMode === 'hidden'
+      ? PanelLeftOpen
+      : sidebarMode === 'collapsed'
+        ? PanelLeftClose
+        : PanelLeft
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <Sidebar />
+      <Sidebar mode={sidebarMode} onModeChange={updateSidebarMode} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="shrink-0 lg:px-6 lg:pt-3">
-          <header className="mx-auto flex h-16 max-w-[1232px] items-center gap-2 border-b border-border bg-surface px-3 sm:px-4 lg:rounded-card lg:border lg:shadow-card dark:bg-surface-chrome">
+          <header className="nav-glass mx-auto flex h-16 max-w-[1232px] items-center gap-2 border-b border-border px-3 sm:px-4 lg:rounded-card lg:border lg:shadow-card">
             <button
               type="button"
               aria-label="Open navigation"
@@ -47,6 +88,17 @@ export function AppShell() {
             >
               <Menu className="h-5 w-5" aria-hidden />
             </button>
+            <Tip label={SIDEBAR_TOGGLE_LABEL[sidebarMode]}>
+              <button
+                type="button"
+                aria-label={SIDEBAR_TOGGLE_LABEL[sidebarMode]}
+                aria-expanded={sidebarMode !== 'hidden'}
+                onClick={() => updateSidebarMode(NEXT_SIDEBAR_MODE[sidebarMode])}
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-foreground lg:inline-flex"
+              >
+                <ToggleIcon className="h-5 w-5" aria-hidden />
+              </button>
+            </Tip>
             <Breadcrumb />
             <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button

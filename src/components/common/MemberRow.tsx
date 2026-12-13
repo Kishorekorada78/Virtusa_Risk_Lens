@@ -2,9 +2,8 @@ import { Link } from 'react-router-dom'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { TierChip } from '@/components/common/TierChip'
 import { ScoreBar } from '@/components/common/ScoreBar'
-import { REASONS } from '@/services/mock/data'
 import { initialsOf } from '@/lib/format'
-import type { Member } from '@/types/domain'
+import type { Member, MemberDetail } from '@/types/domain'
 import { cn } from '@/lib/utils'
 
 /** Compact member row used in worklist previews and floating sample cards. */
@@ -14,12 +13,12 @@ export function MemberRow({
   asLink = true,
   className,
 }: {
-  member: Member
+  member: Member | MemberDetail
   topReasons?: number
   asLink?: boolean
   className?: string
 }) {
-  const reason = REASONS[member.reasonIds[0]]
+  const reason = member.reasons?.[0]
   const body = (
     <>
       <Avatar>

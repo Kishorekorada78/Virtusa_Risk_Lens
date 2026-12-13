@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { initialsOfName } from '@/lib/format'
+import { IS_MOCK_MODE } from '@/services/api'
 import { useSession } from '@/services/session'
 
 const ROLE_LABEL: Record<string, string> = {
@@ -52,7 +53,11 @@ export function ProfileMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() =>
-            toast.info('Profile editing is out of scope for this sample build.')
+            toast.info(
+              IS_MOCK_MODE
+                ? 'Profile editing is out of scope for this sample build.'
+                : `${user.name} (${ROLE_LABEL[user.role]})${user.org ? ` · ${user.org}` : ''}`,
+            )
           }
         >
           <UserRound aria-hidden />
@@ -60,7 +65,11 @@ export function ProfileMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() =>
-            toast.info('Settings are sample-only in this build.')
+            toast.info(
+              IS_MOCK_MODE
+                ? 'Settings are sample-only in this build.'
+                : 'Role and organization permissions are managed by your backend administrator.',
+            )
           }
         >
           <Settings aria-hidden />
@@ -69,8 +78,7 @@ export function ProfileMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {
-            logout()
-            navigate('/login')
+            void logout().then(() => navigate('/login'))
           }}
         >
           <LogOut aria-hidden />

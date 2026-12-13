@@ -1,0 +1,117 @@
+{
+  "modelName": "RiskLens Synthetic Logistic Regression",
+  "modelVersion": "risklens-logreg-v1.0-synthetic",
+  "predictionHorizon": "365 days",
+  "trainedAt": "2026-12-09T13:28:50.636725+00:00",
+  "dataOrigin": "synthetic",
+  "splits": {
+    "trainRows": 3000,
+    "validationRows": 1000,
+    "testRows": 1000,
+    "testEvents": 207
+  },
+  "validationComparison": {
+    "logisticRegressionAuc": 0.7629,
+    "randomForestAuc": 0.748,
+    "selectedModel": "LogisticRegression",
+    "rationale": "Comparable or stronger validation ROC AUC with direct per-feature additive log-odds explainability."
+  },
+  "testMetrics": {
+    "rocAuc": 0.7438,
+    "prAuc": 0.4843,
+    "brierScore": 0.1395,
+    "meanCalibrationGap": 0.021,
+    "top5PctCohortSize": 50,
+    "top5PctCaught": 36,
+    "top5PctBaseline": 10,
+    "top5PctModelRatePct": 17.4,
+    "top5PctBaselineRatePct": 4.8
+  },
+  "caughtCurve": [
+    {
+      "n": 100,
+      "model": 59,
+      "baseline": 21
+    },
+    {
+      "n": 200,
+      "model": 92,
+      "baseline": 41
+    },
+    {
+      "n": 300,
+      "model": 120,
+      "baseline": 62
+    },
+    {
+      "n": 400,
+      "model": 142,
+      "baseline": 83
+    },
+    {
+      "n": 500,
+      "model": 161,
+      "baseline": 104
+    },
+    {
+      "n": 600,
+      "model": 176,
+      "baseline": 124
+    },
+    {
+      "n": 700,
+      "model": 184,
+      "baseline": 145
+    },
+    {
+      "n": 800,
+      "model": 193,
+      "baseline": 166
+    },
+    {
+      "n": 900,
+      "model": 199,
+      "baseline": 186
+    },
+    {
+      "n": 1000,
+      "model": 207,
+      "baseline": 207
+    }
+  ],
+  "calibration": [
+    {
+      "quintile": "Q1 (lowest)",
+      "predicted": 4.2,
+      "observed": 7.0
+    },
+    {
+      "quintile": "Q2",
+      "predicted": 8.2,
+      "observed": 8.5
+    },
+    {
+      "quintile": "Q3",
+      "predicted": 13.7,
+      "observed": 17.0
+    },
+    {
+      "quintile": "Q4",
+      "predicted": 22.9,
+      "observed": 25.0
+    },
+    {
+      "quintile": "Q5 (highest)",
+      "predicted": 48.2,
+      "observed": 46.0
+    }
+  ],
+  "pilotN": 500,
+  "eventsTotal": 207,
+  "measuredNote": [
+    "Held-out synthetic test cohort: 1,000 members (207 synthetic events). All records are synthetic and demonstrate engineering functionality only, not clinical validity.",
+    "Leakage-safe evaluation: preprocessing (SimpleImputer, StandardScaler, OneHotEncoder) was fit strictly on the 3,000-row training split; Random Forest was compared on the 1,000-row validation split.",
+    "Top 5% capture on held-out test set (50 members): Logistic Regression caught 36 of 207 synthetic events vs ~10 under random selection.",
+    "Calibration: held-out test cohort grouped into predicted-risk fifths comparing mean predicted probability vs observed synthetic event rate."
+  ]
+}

@@ -63,9 +63,9 @@
     --warning: 37.7 92.1% 50.2%; /* #F59E0B */
     --danger: 0 72.2% 50.6%; /* #DC2626 */
 
-    /* Restrained card & dialog elevation */
-    --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.06);
-    --shadow-card-hover: 0 6px 24px rgba(15, 23, 42, 0.08);
+    /* Layered white-mode card & dialog elevation */
+    --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 28px -6px rgba(15, 23, 42, 0.10);
+    --shadow-card-hover: 0 10px 22px -6px rgba(15, 23, 42, 0.11), 0 20px 42px -12px rgba(37, 99, 235, 0.16);
     --shadow-dialog: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
     --shadow-dark-card: 0 8px 28px hsl(0 0% 0% / 0.42);
     --shadow-dark-card-hover: 0 10px 32px hsl(0 0% 0% / 0.52);
@@ -169,6 +169,286 @@
   }
 }
 
+@layer components {
+  .auth-page {
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    min-height: 100dvh;
+    background-color: hsl(var(--background));
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+
+  .auth-page--login {
+    background-image: linear-gradient(105deg, hsl(213 45% 97% / 0.48) 0%, hsl(213 42% 96% / 0.36) 48%, hsl(214 42% 94% / 0.24) 100%), url('/images/gateway-hero.jpg');
+    background-position: center, 62% center;
+  }
+
+  .auth-page--register {
+    background-image: linear-gradient(105deg, hsl(213 45% 97% / 0.48) 0%, hsl(213 42% 96% / 0.36) 48%, hsl(214 42% 94% / 0.24) 100%), url('/images/auth-register-background.jpg');
+    background-position: center, 62% center;
+  }
+
+  .dark .auth-page--login {
+    background-image: linear-gradient(105deg, hsl(220 22% 8% / 0.78) 0%, hsl(218 24% 10% / 0.66) 48%, hsl(218 28% 12% / 0.48) 100%), url('/images/gateway-hero.jpg');
+  }
+
+  .dark .auth-page--register {
+    background-image: linear-gradient(105deg, hsl(220 22% 8% / 0.78) 0%, hsl(218 24% 10% / 0.66) 48%, hsl(218 28% 12% / 0.48) 100%), url('/images/auth-register-background.jpg');
+  }
+
+  .auth-topbar {
+    position: relative;
+    z-index: 1;
+  }
+
+  .auth-layout {
+    position: relative;
+    z-index: 1;
+  }
+
+  .auth-form-panel {
+    border-color: hsl(var(--border) / 0.62);
+    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.14), transparent 48%);
+    box-shadow: 0 22px 60px hsl(220 34% 12% / 0.13), inset 0 1px 0 hsl(0 0% 100% / 0.42);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+  }
+
+  .auth-form-panel {
+    background-color: hsl(var(--surface) / 0.62);
+  }
+
+  .dark .auth-form-panel {
+    border-color: hsl(210 32% 90% / 0.16);
+    background-color: hsl(var(--surface) / 0.68);
+    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.07), transparent 48%);
+    box-shadow: 0 22px 60px hsl(0 0% 0% / 0.24), inset 0 1px 0 hsl(0 0% 100% / 0.08);
+  }
+
+  .auth-form-panel input:not([type='checkbox']) {
+    border-radius: 0.9rem;
+    border-color: hsl(var(--border) / 0.9);
+    background-color: hsl(var(--surface) / 0.68);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  .dark .auth-form-panel input:not([type='checkbox']) {
+    border-color: hsl(210 32% 90% / 0.15);
+    background-color: hsl(var(--surface) / 0.62);
+  }
+
+  .auth-form-panel input:not([type='checkbox']):focus-visible {
+    background-color: hsl(var(--surface) / 0.9);
+  }
+
+  .dark .auth-form-panel input:not([type='checkbox']):focus-visible {
+    background-color: hsl(var(--surface) / 0.84);
+  }
+
+  .auth-submit-button {
+    border: 1px solid hsl(0 0% 100% / 0.38);
+    background-image: linear-gradient(135deg, hsl(var(--accent) / 0.96), hsl(var(--accent-strong) / 0.92));
+    box-shadow: 0 10px 26px hsl(var(--accent) / 0.2), inset 0 1px 0 hsl(0 0% 100% / 0.32);
+  }
+
+  .auth-submit-button:hover {
+    box-shadow: 0 14px 30px hsl(var(--accent) / 0.26), inset 0 1px 0 hsl(0 0% 100% / 0.38);
+  }
+
+  @media (max-width: 639px) {
+    .auth-page--login {
+      background-image: linear-gradient(180deg, hsl(213 45% 97% / 0.58) 0%, hsl(213 42% 96% / 0.44) 56%, hsl(214 42% 94% / 0.32) 100%), url('/images/gateway-hero.jpg');
+      background-position: center, 68% center;
+    }
+
+    .auth-page--register {
+      background-image: linear-gradient(180deg, hsl(213 45% 97% / 0.58) 0%, hsl(213 42% 96% / 0.44) 56%, hsl(214 42% 94% / 0.32) 100%), url('/images/auth-register-background.jpg');
+      background-position: center, 68% center;
+    }
+
+    .dark .auth-page--login {
+      background-image: linear-gradient(180deg, hsl(220 22% 8% / 0.8) 0%, hsl(218 24% 10% / 0.7) 56%, hsl(218 28% 12% / 0.58) 100%), url('/images/gateway-hero.jpg');
+    }
+
+    .dark .auth-page--register {
+      background-image: linear-gradient(180deg, hsl(220 22% 8% / 0.8) 0%, hsl(218 24% 10% / 0.7) 56%, hsl(218 28% 12% / 0.58) 100%), url('/images/auth-register-background.jpg');
+    }
+  }
+
+  .gateway-hero {
+    background-color: hsl(var(--background) / 0.16);
+  }
+
+  .gateway-background {
+    position: fixed;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: var(--gateway-viewport-width, 100vw);
+    height: var(--gateway-viewport-height, 100dvh);
+    overflow: hidden;
+    pointer-events: none;
+    background: hsl(var(--background));
+  }
+
+  .gateway-background__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 58% center;
+    opacity: 1;
+  }
+
+  @media (max-width: 760px) {
+    .gateway-background__image { object-position: 68% center; }
+  }
+
+  @media (max-aspect-ratio: 4/3) {
+    .gateway-background__image { object-position: 70% center; }
+  }
+
+  @media (min-aspect-ratio: 2/1) {
+    .gateway-background__image { object-position: 62% center; }
+  }
+
+  .gateway-background__wash {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, hsl(210 42% 97% / 0.78) 0%, hsl(214 42% 96% / 0.66) 55%, hsl(214 42% 96% / 0.54) 100%);
+  }
+
+  .dark .gateway-background__wash {
+    background: linear-gradient(105deg, hsl(220 22% 9% / 0.72) 0%, hsl(216 26% 13% / 0.62) 55%, hsl(216 26% 13% / 0.5) 100%);
+  }
+
+  .gateway-content-section--assurances { background: hsl(var(--background) / 0.52); }
+  .gateway-content-section--how { background: hsl(210 50% 97% / 0.5); }
+  .gateway-content-section--features { background: hsl(var(--background) / 0.52); }
+  .gateway-content-section--evidence { background: hsl(210 50% 97% / 0.5); }
+  .gateway-content-section--closing { background: hsl(var(--background) / 0.52); }
+
+  .dark .gateway-content-section--assurances,
+  .dark .gateway-content-section--how,
+  .dark .gateway-content-section--features,
+  .dark .gateway-content-section--evidence,
+  .dark .gateway-content-section--closing {
+    background: hsl(var(--background) / 0.48);
+  }
+
+  .gateway-glass:not(.card-surface) {
+    border: 1px solid hsl(var(--border) / 0.66);
+    background-color: hsl(var(--surface) / 0.76);
+    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.1), transparent 58%);
+    box-shadow: 0 12px 32px hsl(222 30% 12% / 0.08), inset 0 1px 0 hsl(0 0% 100% / 0.48);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+  }
+
+  .dark .gateway-glass:not(.card-surface),
+  .dark .gateway-glass.card-surface {
+    border-color: hsl(var(--border) / 0.74);
+    background-color: hsl(var(--surface) / 0.76);
+    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.06), transparent 58%);
+    box-shadow: 0 14px 34px hsl(0 0% 0% / 0.18), inset 0 1px 0 hsl(0 0% 100% / 0.08);
+  }
+
+  .gateway-glass.card-surface { background-color: hsl(var(--surface) / 0.76); }
+
+  .gateway-image-frame {
+    border: 1px solid hsl(var(--border) / 0.66);
+    background-color: hsl(var(--surface) / 0.76);
+    box-shadow: 0 12px 32px hsl(222 30% 12% / 0.08), inset 0 1px 0 hsl(0 0% 100% / 0.48);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+  }
+
+  .dark .gateway-image-frame {
+    border-color: hsl(var(--border) / 0.74);
+    background-color: hsl(var(--surface) / 0.76);
+    box-shadow: 0 14px 34px hsl(0 0% 0% / 0.18), inset 0 1px 0 hsl(0 0% 100% / 0.08);
+  }
+
+  .gateway-nav-glass {
+    border-color: hsl(0 0% 100% / 0.24);
+    background-color: hsl(var(--surface) / 0.62);
+    box-shadow: 0 10px 32px hsl(222 30% 4% / 0.18), inset 0 1px hsl(0 0% 100% / 0.12);
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    backdrop-filter: blur(28px) saturate(165%);
+  }
+
+  .dark .gateway-nav-glass {
+    border-color: hsl(210 35% 90% / 0.16);
+    background-color: hsl(220 18% 8% / 0.56);
+  }
+
+  .gateway-hero .gateway-glass-button {
+    border: 1px solid hsl(0 0% 100% / 0.36);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: 0 8px 24px hsl(222 30% 12% / 0.12), inset 0 1px 0 hsl(0 0% 100% / 0.42);
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .gateway-hero .gateway-glass-button--primary {
+    border-color: hsl(0 0% 100% / 0.42);
+    background-color: hsl(var(--accent) / 0.82);
+    color: hsl(var(--on-accent));
+  }
+
+  .gateway-hero .gateway-glass-button--primary:hover {
+    border-color: hsl(0 0% 100% / 0.56);
+    background-color: hsl(var(--accent-strong) / 0.9);
+    box-shadow: 0 12px 28px hsl(222 30% 12% / 0.18), inset 0 1px 0 hsl(0 0% 100% / 0.5);
+    transform: translateY(-1px);
+  }
+
+  .gateway-hero .gateway-glass-button--secondary {
+    border-color: hsl(0 0% 100% / 0.34);
+    background-color: hsl(var(--surface) / 0.42);
+    color: hsl(var(--foreground));
+  }
+
+  .gateway-hero .gateway-glass-button--secondary:hover {
+    border-color: hsl(var(--accent) / 0.5);
+    background-color: hsl(var(--surface) / 0.62);
+    box-shadow: 0 10px 26px hsl(222 30% 12% / 0.14), inset 0 1px 0 hsl(0 0% 100% / 0.5);
+    transform: translateY(-1px);
+  }
+
+  /* Subtle glassmorphism scoped to navigation chrome, with solid surface fallback */
+  .nav-glass {
+    background-color: hsl(var(--surface-chrome));
+  }
+
+  @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+    .nav-glass {
+      background-color: hsl(var(--surface-chrome) / 0.86);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      backdrop-filter: blur(12px) saturate(140%);
+    }
+
+    .dark .nav-glass {
+      background-color: hsl(var(--surface-chrome) / 0.82);
+    }
+  }
+
+  /* White-mode elevated card with gentle hover lift & ambient shadow */
+  .card-surface {
+    @apply rounded-card border border-border bg-surface shadow-card transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover dark:shadow-none dark:hover:translate-y-0 dark:hover:border-accent/40;
+  }
+
+  /* Larger panel/form/table surface: hover glow & shadow without shifting layout */
+  .card-panel {
+    @apply rounded-card border border-border bg-surface shadow-card transition-[border-color,box-shadow] duration-200 hover:border-accent/35 hover:shadow-card-hover dark:shadow-none dark:hover:border-accent/40;
+  }
+}
+
 @layer utilities {
   /* Skeleton shimmer — transform-only, disabled under reduced motion */
   .shimmer {
@@ -197,6 +477,9 @@
       animation: none;
     }
     :where(button, [role='button']):active:not(:disabled) {
+      transform: none;
+    }
+    .card-surface:hover {
       transform: none;
     }
   }

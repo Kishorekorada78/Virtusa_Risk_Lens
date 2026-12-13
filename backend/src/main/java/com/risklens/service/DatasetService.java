@@ -1,0 +1,472 @@
+package com.risklens.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.risklens.domain.ColumnMappingEntity;
+import com.risklens.domain.DatasetEntity;
+import com.risklens.domain.MappingValueRuleEntity;
+import com.risklens.domain.OrganizationEntity;
+import com.risklens.domain.UserEntity;
+import com.risklens.domain.ValidationIssueEntity;
+import com.risklens.dto.ApiDtos.DatasetQualitySummaryDto;
+import com.risklens.dto.ApiDtos.DatasetSummaryDto;
+import com.risklens.dto.ApiDtos.DatasetUploadResultDto;
+import com.risklens.dto.ApiDtos.DatasetValidationResultDto;
+import com.risklens.dto.ApiDtos.ValidationCheckDto;
+import com.risklens.dto.ApiDtos.ValidationIssueDto;
+import com.risklens.ml.MlServiceClient;
+import com.risklens.ml.MlServiceClient.MlMappingSuggestResponse;
+import com.risklens.ml.MlServiceClient.MlMappingSuggestion;
+import com.risklens.ml.MlServiceClient.MlValidateResponse;
+import com.risklens.repo.ColumnMappingRepository;
+import com.risklens.repo.DatasetRepository;
+import com.risklens.repo.MappingValueRuleRepository;
+import com.risklens.repo.ValidationIssueRepository;
+import com.risklens.service.CsvParserService.CsvValidationException;
+import com.risklens.service.CsvParserService.ParsedCsv;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+public class DatasetService {
+
+    private final CsvParserService csvParserService;
+    private final MlServiceClient mlServiceClient;
+    private final CurrentUserService currentUserService;
+    private final AuditService auditService;
+    private final DatasetRepository datasetRepository;
+    private final ColumnMappingRepository columnMappingRepository;
+    private final MappingValueRuleRepository valueRuleRepository;
+    private final ValidationIssueRepository validationIssueRepository;
+    private final ObjectMapper objectMapper;
+
+    public DatasetService(
+            CsvParserService csvParserService,
+            MlServiceClient mlServiceClient,
+            CurrentUserService currentUserService,
+            AuditService auditService,
+            DatasetRepository datasetRepository,
+            ColumnMappingRepository columnMappingRepository,
+            MappingValueRuleRepository valueRuleRepository,
+            ValidationIssueRepository validationIssueRepository,
+            ObjectMapper objectMapper
+    ) {
+        this.csvParserService = csvParserService;
+        this.mlServiceClient = mlServiceClient;
+        this.currentUserService = currentUserService;
+        this.auditService = auditService;
+        this.datasetRepository = datasetRepository;
+        this.columnMappingRepository = columnMappingRepository;
+        this.valueRuleRepository = valueRuleRepository;
+        this.validationIssueRepository = validationIssueRepository;
+        this.objectMapper = objectMapper;
+    }
+
+    public DatasetValidationResultDto validateCsv(MultipartFile file) {
+        currentUserService.requireCurrentUser();
+        try {
+            ParsedCsv parsed = csvParserService.parse(file);
+            MlMappingSuggestResponse suggested = mlServiceClient.suggestMappings(parsed.headers());
+            Map<String, String> targetToSource = buildTargetToSourceMap(suggested.suggestions());
+            MlValidateResponse mlVal = mlServiceClient.validateRows(parsed.rows(), targetToSource, Map.of());
+
+            List<ValidationCheckDto> checks = buildValidationChecks(parsed, mlVal);
+            DatasetQualitySummaryDto quality = toQualityDto(mlVal, parsed.headers());
+            List<ValidationIssueDto> issues = toIssueDtos(mlVal);
+            List<Map<String, String>> preview = parsed.rows().stream().limit(5).toList();
+            boolean allPassed = mlVal.allPassed() && checks.stream().allMatch(ValidationCheckDto::passed);
+
+            return new DatasetValidationResultDto(
+                    parsed.safeFilename(),
+                    parsed.sizeKb(),
+                    parsed.rows().size(),
+                    checks,
+                    quality,
+                    allPassed,
+                    "production",
+                    preview,
+                    issues
+            );
+        } catch (CsvValidationException ex) {
+            String safeName = CsvParserService.sanitizeFilename(file != null ? file.getOriginalFilename() : "upload.csv");
+            int sizeKb = file != null ? (int) Math.round(file.getSize() / 1024.0) : 0;
+            List<ValidationCheckDto> checks = List.of(
+                    new ValidationCheckDto("chk-parse", "CSV structure & header check", false, ex.getMessage())
+            );
+            DatasetQualitySummaryDto quality = new DatasetQualitySummaryDto(0, 0, 0.0, 0, 0, "None", List.of());
+            List<ValidationIssueDto> issues = List.of(
+                    new ValidationIssueDto(0, null, "_file", ex.getCode(), "error", ex.getMessage())
+            );
+            return new DatasetValidationResultDto(
+                    safeName,
+                    sizeKb,
+                    0,
+                    checks,
+                    quality,
+                    false,
+                    "production",
+                    List.of(),
+                    issues
+            );
+        }
+    }
+
+    @Transactional
+    public DatasetUploadResultDto uploadDataset(
+            MultipartFile file,
+            String name,
+            String customer,
+            String description,
+            String effectiveDate
+    ) {
+        UserEntity user = currentUserService.requireCurrentUser();
+        OrganizationEntity org = user.getOrganization();
+
+        ParsedCsv parsed;
+        try {
+            parsed = csvParserService.parse(file);
+        } catch (CsvValidationException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+
+        MlMappingSuggestResponse suggested = mlServiceClient.suggestMappings(parsed.headers());
+        Map<String, String> targetToSource = buildTargetToSourceMap(suggested.suggestions());
+        MlValidateResponse mlVal = mlServiceClient.validateRows(parsed.rows(), targetToSource, Map.of());
+
+        List<ValidationCheckDto> checks = buildValidationChecks(parsed, mlVal);
+        DatasetQualitySummaryDto quality = toQualityDto(mlVal, parsed.headers());
+        List<ValidationIssueDto> issues = toIssueDtos(mlVal);
+
+        DatasetEntity dataset = new DatasetEntity();
+        dataset.setId(UUID.randomUUID());
+        dataset.setOrganization(org);
+        dataset.setUploadedBy(user);
+        long seq = datasetRepository.countByOrganizationId(org.getId()) + 1;
+        dataset.setDatasetCode(String.format("ds-%04d", seq));
+        dataset.setName(name != null && !name.isBlank() ? name.trim() : parsed.safeFilename());
+        dataset.setOriginalFilename(parsed.safeFilename());
+        dataset.setCustomerName(customer != null && !customer.isBlank() ? customer.trim() : null);
+        dataset.setDescription(description != null && !description.isBlank() ? description.trim() : null);
+        if (effectiveDate != null && !effectiveDate.isBlank()) {
+            try {
+                dataset.setEffectiveDate(LocalDate.parse(effectiveDate.trim()));
+            } catch (Exception ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid effectiveDate (expected YYYY-MM-DD).");
+            }
+        }
+        dataset.setRowCount(parsed.rows().size());
+        dataset.setColumnCount(parsed.headers().size());
+        dataset.setSizeKb(parsed.sizeKb());
+        dataset.setValidRowCount(mlVal.quality().validRowCount());
+        dataset.setQuarantinedRowCount(mlVal.quality().quarantinedRowCount());
+        dataset.setMissingCellPct(mlVal.quality().missingCellPct());
+        dataset.setDuplicateMemberIds(mlVal.quality().duplicateMemberIds());
+        dataset.setInvalidDates(mlVal.quality().invalidDates());
+        dataset.setColumnsJson(writeJson(parsed.headers()));
+        dataset.setRawRowsJson(writeJson(parsed.rows()));
+        dataset.setValidationChecksJson(writeJson(checks));
+        dataset.setStatus("uploaded");
+        dataset.setCreatedAt(Instant.now());
+        datasetRepository.save(dataset);
+
+        // Persist proposed column mappings (all start unapproved -> human approval required!)
+        List<ColumnMappingEntity> mappingEntities = new ArrayList<>();
+        Set<String> claimedTargets = new LinkedHashSet<>();
+        for (MlMappingSuggestion s : suggested.suggestions()) {
+            ColumnMappingEntity entity = new ColumnMappingEntity();
+            entity.setId(UUID.randomUUID());
+            entity.setDataset(dataset);
+            entity.setSourceColumn(s.source());
+            String assignedTarget = s.target();
+            if (!"unmapped".equals(assignedTarget) && !claimedTargets.add(assignedTarget)) {
+                assignedTarget = "unmapped";
+                entity.setTargetLabel("Unmapped (ignore)");
+                entity.setDescription("Duplicate candidate target cleared for human review.");
+                entity.setConfidence(0.0);
+                entity.setMatchMethod("unmapped");
+                entity.setRequired(false);
+            } else {
+                entity.setTargetLabel(s.targetLabel());
+                entity.setDescription(s.description());
+                entity.setConfidence(s.confidence());
+                entity.setMatchMethod(s.matchMethod());
+                entity.setRequired(s.required());
+            }
+            entity.setTargetField(assignedTarget);
+            entity.setApproved(false);
+            mappingEntities.add(entity);
+        }
+        columnMappingRepository.saveAll(mappingEntities);
+
+        // Persist encounter_type value rules discovered in the dataset
+        String encounterSourceCol = targetToSource.get("encounter_type");
+        if (encounterSourceCol != null) {
+            Set<String> distinctEncounters = new LinkedHashSet<>();
+            for (Map<String, String> row : parsed.rows()) {
+                String rawVal = row.get(encounterSourceCol);
+                if (rawVal != null && !rawVal.isBlank()) {
+                    distinctEncounters.add(rawVal.trim());
+                }
+            }
+            List<MappingValueRuleEntity> rules = new ArrayList<>();
+            for (String srcVal : distinctEncounters) {
+                MappingValueRuleEntity rule = new MappingValueRuleEntity();
+                rule.setId(UUID.randomUUID());
+                rule.setDataset(dataset);
+                rule.setFieldName("encounter_type");
+                rule.setSourceValue(srcVal);
+                String mappedVal = defaultEncounterTarget(srcVal);
+                rule.setTargetValue(mappedVal);
+                rule.setEditable("UNMAPPED".equals(mappedVal) || !isKnownEncounter(srcVal));
+                rules.add(rule);
+            }
+            valueRuleRepository.saveAll(rules);
+        }
+
+        // Persist validation issues
+        persistValidationIssues(dataset, mlVal.issues(), parsed.rows());
+
+        auditService.record(
+                org,
+                user,
+                "dataset",
+                "Uploaded " + dataset.getName(),
+                String.format(
+                        Locale.US,
+                        "Dataset %s (%s): %d rows, %d valid, %d quarantined.",
+                        dataset.getDatasetCode(),
+                        dataset.getOriginalFilename(),
+                        dataset.getRowCount(),
+                        dataset.getValidRowCount(),
+                        dataset.getQuarantinedRowCount()
+                )
+        );
+
+        List<Map<String, String>> preview = parsed.rows().stream().limit(5).toList();
+        return new DatasetUploadResultDto(
+                toSummaryDto(dataset),
+                checks,
+                quality,
+                "production",
+                preview,
+                issues.size()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public DatasetSummaryDto getCurrentDataset() {
+        OrganizationEntity org = currentUserService.requireCurrentOrg();
+        return datasetRepository.findFirstByOrganizationIdOrderByCreatedAtDesc(org.getId())
+                .map(this::toSummaryDto)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DatasetSummaryDto> listDatasets() {
+        OrganizationEntity org = currentUserService.requireCurrentOrg();
+        return datasetRepository.findByOrganizationIdOrderByCreatedAtDesc(org.getId()).stream()
+                .map(this::toSummaryDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DatasetSummaryDto getDatasetByIdOrCode(String idOrCode) {
+        OrganizationEntity org = currentUserService.requireCurrentOrg();
+        DatasetEntity ds = resolveDataset(org.getId(), idOrCode);
+        return toSummaryDto(ds);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ValidationIssueDto> getDatasetIssues(String idOrCode) {
+        OrganizationEntity org = currentUserService.requireCurrentOrg();
+        DatasetEntity ds = resolveDataset(org.getId(), idOrCode);
+        return validationIssueRepository.findByDatasetIdOrderByRowNumberAsc(ds.getId()).stream()
+                .map(it -> new ValidationIssueDto(
+                        it.getRowNumber(),
+                        it.getMemberExternalId(),
+                        it.getFieldName(),
+                        it.getIssueCode(),
+                        it.getSeverity(),
+                        it.getMessage()
+                ))
+                .toList();
+    }
+
+    public DatasetEntity resolveDataset(UUID orgId, String idOrCode) {
+        if (idOrCode == null || idOrCode.isBlank()) {
+            return datasetRepository.findFirstByOrganizationIdOrderByCreatedAtDesc(orgId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No dataset uploaded yet."));
+        }
+        try {
+            UUID uuid = UUID.fromString(idOrCode);
+            return datasetRepository.findByIdAndOrganizationId(uuid, orgId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dataset not found: " + idOrCode));
+        } catch (IllegalArgumentException ignored) {
+            return datasetRepository.findByDatasetCodeAndOrganizationId(idOrCode, orgId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dataset not found: " + idOrCode));
+        }
+    }
+
+    public void persistValidationIssues(
+            DatasetEntity dataset,
+            List<MlServiceClient.MlValidationIssue> mlIssues,
+            List<Map<String, String>> rawRows
+    ) {
+        validationIssueRepository.deleteByDatasetId(dataset.getId());
+        if (mlIssues == null || mlIssues.isEmpty()) {
+            return;
+        }
+        List<ValidationIssueEntity> entities = new ArrayList<>(mlIssues.size());
+        Instant now = Instant.now();
+        for (MlServiceClient.MlValidationIssue issue : mlIssues) {
+            ValidationIssueEntity entity = new ValidationIssueEntity();
+            entity.setId(UUID.randomUUID());
+            entity.setDataset(dataset);
+            entity.setRowNumber(issue.rowNumber());
+            entity.setMemberExternalId(issue.memberId());
+            entity.setFieldName(issue.field());
+            entity.setIssueCode(issue.code());
+            entity.setSeverity(issue.severity() != null ? issue.severity() : "error");
+            entity.setMessage(issue.message());
+            if (issue.rowNumber() >= 1 && issue.rowNumber() <= rawRows.size()) {
+                entity.setRawRowJson(writeJson(rawRows.get(issue.rowNumber() - 1)));
+            }
+            entity.setCreatedAt(now);
+            entities.add(entity);
+        }
+        validationIssueRepository.saveAll(entities);
+    }
+
+    public DatasetSummaryDto toSummaryDto(DatasetEntity ds) {
+        List<String> columns = readColumns(ds.getColumnsJson());
+        DatasetQualitySummaryDto quality = new DatasetQualitySummaryDto(
+                ds.getRowCount(),
+                ds.getColumnCount(),
+                ds.getMissingCellPct(),
+                ds.getDuplicateMemberIds(),
+                ds.getInvalidDates(),
+                ds.getEffectiveDate() != null ? "As of " + ds.getEffectiveDate() : "Extract snapshot",
+                columns
+        );
+        return new DatasetSummaryDto(
+                ds.getDatasetCode(),
+                ds.getName(),
+                ds.getRowCount(),
+                ds.getSizeKb(),
+                ds.getCreatedAt().toString(),
+                ds.getCustomerName(),
+                ds.getDescription(),
+                ds.getEffectiveDate() != null ? ds.getEffectiveDate().toString() : null,
+                quality,
+                "production",
+                ds.getStatus(),
+                ds.getValidRowCount(),
+                ds.getQuarantinedRowCount()
+        );
+    }
+
+    public List<Map<String, String>> readRawRows(DatasetEntity ds) {
+        try {
+            return objectMapper.readValue(ds.getRawRowsJson(), new TypeReference<>() {});
+        } catch (Exception ex) {
+            throw new IllegalStateException("Failed to deserialize raw dataset rows", ex);
+        }
+    }
+
+    public List<String> readColumns(String columnsJson) {
+        try {
+            return objectMapper.readValue(columnsJson, new TypeReference<>() {});
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    private String writeJson(Object obj) {
+        try {
+            return objectMapper.writeValueAsString(obj);
+        } catch (Exception ex) {
+            throw new IllegalStateException("JSON serialization failure", ex);
+        }
+    }
+
+    private static Map<String, String> buildTargetToSourceMap(List<MlMappingSuggestion> suggestions) {
+        Map<String, String> map = new LinkedHashMap<>();
+        for (MlMappingSuggestion s : suggestions) {
+            if (!"unmapped".equals(s.target()) && !map.containsKey(s.target())) {
+                map.put(s.target(), s.source());
+            }
+        }
+        return map;
+    }
+
+    private static List<ValidationCheckDto> buildValidationChecks(ParsedCsv parsed, MlValidateResponse mlVal) {
+        List<ValidationCheckDto> list = new ArrayList<>();
+        list.add(new ValidationCheckDto(
+                "chk-headers",
+                "Safe filename & unique headers",
+                true,
+                "Parsed " + parsed.safeFilename() + " (" + parsed.headers().size() + " unique columns)."
+        ));
+        for (MlServiceClient.MlValidationCheck c : mlVal.checks()) {
+            list.add(new ValidationCheckDto(c.id(), c.label(), c.passed(), c.detail()));
+        }
+        return list;
+    }
+
+    private static DatasetQualitySummaryDto toQualityDto(MlValidateResponse mlVal, List<String> headers) {
+        MlServiceClient.MlQualityMetrics q = mlVal.quality();
+        return new DatasetQualitySummaryDto(
+                q.rowCount(),
+                q.columnCount(),
+                q.missingCellPct(),
+                q.duplicateMemberIds(),
+                q.invalidDates(),
+                "Uploaded CSV extract",
+                headers
+        );
+    }
+
+    private static List<ValidationIssueDto> toIssueDtos(MlValidateResponse mlVal) {
+        return mlVal.issues().stream()
+                .map(it -> new ValidationIssueDto(
+                        it.rowNumber(),
+                        it.memberId(),
+                        it.field(),
+                        it.code(),
+                        it.severity(),
+                        it.message()
+                ))
+                .toList();
+    }
+
+    private static boolean isKnownEncounter(String raw) {
+        String low = raw.trim().toLowerCase(Locale.ROOT);
+        return low.equals("inpatient") || low.equals("emergency") || low.equals("ed")
+                || low.equals("outpatient") || low.equals("none");
+    }
+
+    private static String defaultEncounterTarget(String raw) {
+        String low = raw.trim().toLowerCase(Locale.ROOT);
+        return switch (low) {
+            case "inpatient" -> "INPATIENT";
+            case "emergency", "ed" -> "ED";
+            case "outpatient" -> "OUTPATIENT";
+            case "none" -> "NONE";
+            default -> "UNMAPPED";
+        };
+    }
+}

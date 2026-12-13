@@ -1,9 +1,12 @@
 import type { RiskLensApi } from '@/services/api/client'
-import { mockApi } from '@/services/api/mock'
+import { httpApi } from '@/services/api/http'
+
+export type ApiMode = 'http'
 
 /**
- * Single swap point. Today: in-memory mock with fake latency.
- * Tomorrow: an `HttpRiskLensApi` implemented with `services/api/http.ts`
- * against the Java Spring Boot REST API — same interface, no UI changes.
+ * Live Spring Boot REST API client backed by Neon Postgres and FastAPI ML scoring.
  */
-export const api: RiskLensApi = mockApi
+export const API_MODE: ApiMode = 'http'
+export const IS_MOCK_MODE = false
+
+export const api: RiskLensApi = httpApi

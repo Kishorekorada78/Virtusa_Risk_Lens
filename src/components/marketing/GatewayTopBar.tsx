@@ -20,9 +20,15 @@ export function GatewayTopBar() {
   const { user } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [hidden, setHidden] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
+    const onScroll = () => {
+      const currentY = window.scrollY
+      setScrolled(currentY > 12)
+      const hero = document.querySelector<HTMLElement>('[data-gateway-bg="hero"]')
+      setHidden(!hero || hero.getBoundingClientRect().bottom <= 80)
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -37,10 +43,12 @@ export function GatewayTopBar() {
     <>
       <motion.header
         initial={{ y: -16, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+        animate={{ y: hidden ? -110 : 0, opacity: hidden ? 0 : 1 }}
+        transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
+        aria-hidden={hidden}
+        style={{ pointerEvents: hidden ? 'none' : 'auto', visibility: hidden ? 'hidden' : 'visible' }}
         className={cn(
-          'fixed inset-x-0 top-3 z-40 mx-auto flex h-14 max-w-5xl items-center gap-1 rounded-full border border-border bg-surface px-3 transition-shadow dark:shadow-none sm:top-4 sm:px-4',
+          'gateway-nav-glass fixed inset-x-0 top-3 z-40 mx-auto flex h-14 max-w-5xl items-center gap-1 rounded-full border px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:top-4 sm:px-4',
           scrolled ? 'shadow-card' : 'shadow-none',
         )}
       >
@@ -91,7 +99,7 @@ export function GatewayTopBar() {
       <AnimatePresence>
         {menuOpen && (
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetContent className="items-start">
+            <SheetContent className="gateway-glass items-start">
               <SheetTitle className="flex items-center gap-2">
                 <Logo /> <X className="ml-auto h-5 w-5 text-muted" aria-hidden />
               </SheetTitle>

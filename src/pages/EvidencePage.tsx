@@ -15,10 +15,14 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { PageTransition } from '@/components/common/PageTransition'
 import { StatCard } from '@/components/common/StatCard'
 import { Reveal } from '@/components/common/Reveal'
+import { EmptyState, ErrorState } from '@/components/common/QueryState'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useEvidence } from '@/services/api/hooks'
 import { useChartColors } from '@/hooks/useChartColors'
+import { formatDate } from '@/lib/format'
+import type { CalibrationPoint, EvidencePoint } from '@/types/domain'
 
 /** Chart tooltip styled to tokens (literal colours — SVG attrs don't resolve CSS vars). */
 function ChartTooltip({ active, payload, label, colors }: any) {
@@ -38,15 +42,20 @@ function ChartTooltip({ active, payload, label, colors }: any) {
   )
 }
 
-function CaughtChart() {
-  const { data } = useEvidence()
+function CaughtChart({ caughtCurve, pilotN }: { caughtCurve: EvidencePoint[]; pilotN: number }) {
   const colors = useChartColors()
-  if (!data) return <Skeleton className="h-72 w-full rounded-card" />
+  if (caughtCurve.length === 0) {
+    return <p className="py-12 text-center text-sm text-muted">No events-caught curve data available.</p>
+  }
 
   return (
-    <div className="h-72 w-full" role="img" aria-label="Line chart: events caught by model versus baseline as members worked increases; model line solid, baseline dashed, marker at pilot cohort N. Sample data.">
+    <div
+      className="h-72 w-full"
+      role="img"
+      aria-label="Line chart: events caught by model versus baseline as members worked increases; model line solid, baseline dashed, marker at pilot cohort N."
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data.caughtCurve} margin={{ top: 10, right: 16, bottom: 4, left: 10 }}>
+        <LineChart data={caughtCurve} margin={{ top: 10, right: 16, bottom: 4, left: 10 }}>
           <CartesianGrid stroke={colors.grid} strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="n"
@@ -73,7 +82,7 @@ function CaughtChart() {
             formatter={(value: string) => <span style={{ color: colors.muted }}>{value}</span>}
           />
           <ReferenceLine
-            x={data.pilotN}
+            x={pilotN}
             stroke={colors.muted}
             strokeDasharray="4 4"
             label={{ value: 'Pilot cohort N', position: 'insideTopRight', fill: colors.muted, fontSize: 11 }}
@@ -102,15 +111,20 @@ function CaughtChart() {
   )
 }
 
-function CalibrationChart() {
-  const { data } = useEvidence()
+function CalibrationChart({ calibration }: { calibration: CalibrationPoint[] }) {
   const colors = useChartColors()
-  if (!data) return <Skeleton className="h-72 w-full rounded-card" />
+  if (calibration.length === 0) {
+    return <p className="py-12 text-center text-sm text-muted">No calibration data available.</p>
+  }
 
   return (
-    <div className="h-72 w-full" role="img" aria-label="Bar chart: predicted versus observed admissions per 100 members, by risk fifth. Sample data.">
+    <div
+      className="h-72 w-full"
+      role="img"
+      aria-label="Bar chart: predicted versus observed admissions per 100 members, by risk fifth."
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data.calibration} margin={{ top: 10, right: 16, bottom: 4, left: 10 }} barGap={6}>
+        <BarChart data={calibration} margin={{ top: 10, right: 16, bottom: 4, left: 10 }} barGap={6}>
           <CartesianGrid stroke={colors.grid} strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="quintile"
@@ -143,15 +157,47 @@ function CalibrationChart() {
   )
 }
 
-/** Evidence report: stats, events-caught line chart, calibration by fifths, method note. */
+/** Evidence report: stats, events-caught line chart, calibration by fifths, provenance & method note. */
 export function EvidencePage() {
-  const { data, isLoading } = useEvidence()
+  const { data, isLoading, isError, error, refetch, isFetching } = useEvidence()
+
+  if (isError) {
+    return (
+      <PageTransition>
+        <PageHeader
+          title="Evidence report"
+          description="Held-out validation metrics, calibration by fifths, and top-cohort capture."
+        />
+        <ErrorState
+          title="Could not load evidence report"
+          error={error}
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
+        />
+      </PageTransition>
+    )
+  }
+
+  const provenance = data?.modelProvenance
+  const dataSource = data?.dataSource ?? provenance?.dataSource
 
   return (
     <PageTransition>
       <PageHeader
         title="Evidence report"
-        description="How the model performed in the retrospective pilot window and how it was measured."
+        description="Held-out validation metrics, calibration by fifths, and top-cohort capture."
+        dataSource={dataSource}
+        actions={
+          provenance && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="neutral">{provenance.modelVersion}</Badge>
+              <Badge variant="soft">Horizon: {provenance.predictionHorizon}</Badge>
+              {provenance.scoredAt && (
+                <Badge variant="outline">Scored {formatDate(provenance.scoredAt)}</Badge>
+              )}
+            </div>
+          )
+        }
       />
 
       <Tabs defaultValue="cohort">
@@ -175,53 +221,64 @@ export function EvidencePage() {
         </div>
 
         <TabsContent value="cohort">
-          <div className="grid gap-5 lg:grid-cols-12">
-            <div className="rounded-card border border-border bg-surface p-6 shadow-card lg:col-span-7 dark:shadow-none">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-heading text-base font-semibold">
-                  Events caught as capacity grows
-                </h2>
-                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted-strong dark:text-muted">
-                  <span aria-hidden className="h-3 w-5 rounded-sm border-t-2 border-dashed border-muted" />
-                  dashed = baseline
-                </span>
+          {data && data.caughtCurve.length === 0 && data.calibration.length === 0 ? (
+            <EmptyState
+              title="No evaluation metrics yet"
+              description="Evaluation charts will appear here after the backend publishes pilot cohort metrics."
+            />
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-12">
+              <div className="card-surface p-6 lg:col-span-7">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-heading text-base font-semibold">
+                    Events caught as capacity grows
+                  </h2>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted-strong dark:text-muted">
+                    <span aria-hidden className="h-3 w-5 rounded-sm border-t-2 border-dashed border-muted" />
+                    dashed = baseline
+                  </span>
+                </div>
+                {data ? (
+                  <CaughtChart caughtCurve={data.caughtCurve} pilotN={data.pilotN} />
+                ) : (
+                  <Skeleton className="h-72 w-full rounded-card" />
+                )}
               </div>
-              <CaughtChart />
-            </div>
 
-            <div className="rounded-card border border-border bg-surface p-6 shadow-card lg:col-span-5 dark:shadow-none">
-              <h2 className="font-heading text-base font-semibold">Calibration</h2>
-              <p className="mt-1 text-xs text-muted">
-                Predicted risk against what actually happened. Closer is better.
-              </p>
-              <ul className="mt-5 flex flex-col gap-3.5">
-                {(data?.calibration ?? []).map((pt) => {
-                  const maxVal = Math.max(...(data?.calibration ?? []).map((p) => Math.max(p.predicted, p.observed)), 1)
-                  return (
-                    <li key={pt.quintile} className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-foreground">{pt.quintile}</span>
-                        <span className="font-semibold tabular-nums text-muted">
-                          {pt.predicted}% / {pt.observed}%
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
-                        <div
-                          className="h-full rounded-full bg-primary dark:bg-accent"
-                          style={{ width: `${Math.min(100, (pt.observed / maxVal) * 100)}%` }}
-                        />
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-              <p className="mt-5 text-xs text-muted">Each line shows predicted / observed.</p>
+              <div className="card-surface p-6 lg:col-span-5">
+                <h2 className="font-heading text-base font-semibold">Calibration</h2>
+                <p className="mt-1 text-xs text-muted">
+                  Predicted risk against what actually happened. Closer is better.
+                </p>
+                <ul className="mt-5 flex flex-col gap-3.5">
+                  {(data?.calibration ?? []).map((pt) => {
+                    const maxVal = Math.max(...(data?.calibration ?? []).map((p) => Math.max(p.predicted, p.observed)), 1)
+                    return (
+                      <li key={pt.quintile} className="flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-foreground">{pt.quintile}</span>
+                          <span className="font-semibold tabular-nums text-muted">
+                            {pt.predicted}% / {pt.observed}%
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                          <div
+                            className="h-full rounded-full bg-primary dark:bg-accent"
+                            style={{ width: `${Math.min(100, (pt.observed / maxVal) * 100)}%` }}
+                          />
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="mt-5 text-xs text-muted">Each line shows predicted / observed.</p>
+              </div>
             </div>
-          </div>
+          )}
         </TabsContent>
 
         <TabsContent value="calibration">
-          <div className="rounded-card border border-border bg-surface p-6 shadow-card dark:shadow-none">
+          <div className="card-surface p-6">
             <div className="mb-4">
               <h2 className="font-heading text-base font-semibold">
                 Calibration by risk fifth
@@ -230,12 +287,16 @@ export function EvidencePage() {
                 Predicted vs observed admissions per 100 members in each fifth of predicted risk.
               </p>
             </div>
-            <CalibrationChart />
+            {data ? (
+              <CalibrationChart calibration={data.calibration} />
+            ) : (
+              <Skeleton className="h-72 w-full rounded-card" />
+            )}
           </div>
         </TabsContent>
       </Tabs>
 
-      <div className="mt-6 rounded-card border border-border bg-surface p-6 shadow-card dark:shadow-none">
+      <div className="card-surface mt-6 p-6">
         <h2 className="font-heading text-base font-semibold">How this was measured</h2>
         <ul className="mt-4 flex flex-col gap-3">
           {(data?.measuredNote ?? []).map((paragraph, i) => (

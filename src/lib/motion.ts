@@ -8,6 +8,7 @@ export const EASE = [0.2, 0.8, 0.2, 1] as const
 export const DUR = {
   fast: 0.18,
   base: 0.22,
+  nav: 0.25,
   entrance: 0.5,
 } as const
 

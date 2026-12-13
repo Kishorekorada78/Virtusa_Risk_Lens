@@ -1,16 +1,20 @@
 import { Fragment } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight, Home } from 'lucide-react'
+import { homeFor, useSession } from '@/services/session'
 
 /** Breadcrumb derived from the current route. */
 export function Breadcrumb() {
   const { pathname } = useLocation()
+  const { user } = useSession()
+  const rootPath = user ? homeFor(user.role) : '/home'
+  const rootLabel = user?.role === 'data_engineer' ? 'Upload data' : 'Home'
 
   const crumbs: { label: string; to?: string }[] = []
   if (pathname === '/' || pathname === '') {
-    crumbs.push({ label: 'Home' })
+    crumbs.push({ label: rootLabel })
   } else {
-    if (pathname !== '/home') crumbs.push({ label: 'Home', to: '/home' })
+    if (pathname !== rootPath) crumbs.push({ label: rootLabel, to: rootPath })
     if (pathname === '/home') crumbs.push({ label: 'Home' })
     else if (pathname.startsWith('/upload')) crumbs.push({ label: 'Upload data' })
     else if (pathname.startsWith('/mapping')) crumbs.push({ label: 'Mapping approval' })

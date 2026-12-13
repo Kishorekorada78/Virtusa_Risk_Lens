@@ -123,8 +123,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 value="Sign out logout session"
                 onSelect={() => {
                   onOpenChange(false)
-                  logout()
-                  navigate('/login')
+                  void logout().then(() => navigate('/login'))
                 }}
               >
                 <span className="flex min-w-0 items-center gap-3">

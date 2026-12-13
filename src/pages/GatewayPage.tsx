@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { GatewayTopBar } from '@/components/marketing/GatewayTopBar'
-import { FloatingCardStack } from '@/components/marketing/FloatingCardStack'
+import { GatewayBackground } from '@/components/marketing/GatewayBackground'
 import { EvidenceBlock } from '@/components/marketing/EvidenceBlock'
 import { FeatureCard } from '@/components/common/FeatureCard'
 import { Reveal } from '@/components/common/Reveal'
@@ -27,22 +27,22 @@ const STEPS = [
   {
     icon: FileUp,
     title: 'Upload',
-    text: 'Drop in a claims or clinical extract as CSV. Validation runs immediately and shows what passed.',
+    text: 'Start with a claims or clinical CSV. The system checks required fields, dates, duplicates, and missing values before it is saved.',
   },
   {
     icon: ClipboardCheck,
     title: 'Map and approve',
-    text: 'Your data engineer maps source columns to model fields and approves each required field.',
+    text: 'A data engineer maps source columns to the approved model fields. Your team reviews and confirms the mapping before scoring.',
   },
   {
     icon: Gauge,
     title: 'Score and explain',
-    text: 'The model scores members and produces reasons, so every number is traceable to an approved field.',
+    text: 'Members are ranked by near-term risk. Each score includes the contributing reasons, linked to fields your team approved.',
   },
   {
     icon: Users,
     title: 'Work the list',
-    text: 'Care managers get a ranked worklist with reasons, notes, and outreach tracking.',
+    text: 'Care managers review a prioritized worklist, add notes, and track outreach while people remain responsible for care decisions.',
   },
 ]
 
@@ -50,22 +50,22 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     title: 'Evidence first',
-    text: 'Every score ships with the reasons behind it, mapped to fields your team approved. No black box.',
+    text: 'Every score includes the factors that influenced it, tied to the source fields your team reviewed. Teams can inspect the rationale before acting.',
   },
   {
     icon: LineChart,
     title: 'Calibrated and explainable',
-    text: 'Risk tiers and reason weights are checked against observed outcomes and reviewed with your team.',
+    text: 'Risk tiers and reason weights are checked against observed outcomes and reviewed with your team. Scores support prioritization; they are not a diagnosis.',
   },
   {
     icon: Waypoints,
     title: 'Fast onboarding',
-    text: 'Designed to go from upload to first worklist in about a day. Timelines will be measured in a pilot, not proven.',
+    text: 'A guided CSV upload and mapping review help teams get oriented quickly. Setup time depends on data quality and your organization’s approval process.',
   },
   {
     icon: Users,
     title: 'Human in the loop',
-    text: 'Your people approve mappings, review reasons, and decide who actually gets outreach.',
+    text: 'Your team approves every mapping, reviews the score explanations, and decides who receives outreach. The model does not contact members or make care decisions.',
   },
 ]
 
@@ -78,14 +78,15 @@ export function GatewayPage() {
   const { user } = useSession()
 
   return (
-    <div className="min-h-dvh">
+    <div className="gateway-page relative isolate min-h-dvh">
+      <GatewayBackground />
       <GatewayTopBar />
 
       <main>
         {/* Hero */}
-        <section className="px-4 pb-16 pt-32 sm:pt-40" aria-labelledby="hero-title">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
-            <div className="text-center lg:text-left">
+        <section data-gateway-bg="hero" className="gateway-hero relative isolate flex min-h-[520px] items-center overflow-hidden px-4 pb-16 pt-32 sm:min-h-[580px] sm:pt-36" aria-labelledby="hero-title">
+          <div className="relative z-10 mx-auto w-full max-w-6xl">
+            <div className="max-w-2xl text-left">
               <motion.p
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -101,7 +102,7 @@ export function GatewayPage() {
               >
                 <h1
                   id="hero-title"
-                  className="mt-5 font-heading text-[clamp(2.4rem,6.5vw,3.4rem)] font-bold leading-[1.08] tracking-tight"
+                  className="mt-5 font-heading text-[clamp(2.35rem,4.6vw,3.75rem)] font-bold leading-[1.08] tracking-tight"
                 >
                   Know who needs care before they are admitted
                 </h1>
@@ -110,7 +111,7 @@ export function GatewayPage() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
-                className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted lg:mx-0"
+                className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg"
               >
                 RiskLens ranks your members by near-term hospitalisation risk and explains every
                 score with reasons your own data team approved, so outreach starts weeks earlier.
@@ -119,52 +120,35 @@ export function GatewayPage() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-                className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start"
+                className="mt-8 flex flex-wrap items-center justify-start gap-3"
               >
                 {user ? (
-                  <Link to={homeFor(user.role)} className={cn(buttonVariants({ size: 'lg' }))}>
+                  <Link to={homeFor(user.role)} className={cn(buttonVariants({ size: 'lg' }), 'gateway-glass-button gateway-glass-button--primary rounded-full')}>
                     Open the app
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                 ) : (
                   <>
-                    <Link to="/register" className={cn(buttonVariants({ size: 'lg' }), 'group')}>
+                    <Link to="/register" className={cn(buttonVariants({ size: 'lg' }), 'gateway-glass-button gateway-glass-button--primary group rounded-full')}>
                       Create account
                       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => scrollTo('#how')}
-                      className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }))}
-                    >
-                      See how it works
-                    </button>
+                    <Link to="/login" className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'gateway-glass-button gateway-glass-button--secondary rounded-full')}>
+                      Sign in
+                    </Link>
                   </>
                 )}
               </motion.div>
               <p className="mt-5 text-xs font-medium text-muted">
-                Demo build: everything shown is sample data, not real results.
+                Human reviewed · Clear explanations · Built for care teams
               </p>
-            </div>
-            <div className="flex flex-col gap-3">
-              <FloatingCardStack />
-              <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-3">
-                <div className="rounded-control border border-border bg-surface p-3.5 shadow-card dark:shadow-none">
-                  <p className="text-[11px] font-semibold text-muted">Reasons</p>
-                  <p className="mt-0.5 text-sm font-semibold text-foreground">Shown for every member</p>
-                </div>
-                <div className="rounded-control border border-border bg-surface p-3.5 shadow-card dark:shadow-none">
-                  <p className="text-[11px] font-semibold text-muted">Checked against</p>
-                  <p className="mt-0.5 text-sm font-semibold text-foreground">A simple baseline</p>
-                </div>
-              </div>
             </div>
           </div>
         </section>
 
         {/* Key assurances strip */}
-        <section className="px-4 py-8" aria-label="Core assurances">
-          <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
+        <section className="gateway-content-section gateway-content-section--assurances px-4 py-10 sm:py-14" aria-label="Core assurances">
+          <div className="relative z-10 mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
             {[
               {
                 title: 'Calibrated scores',
@@ -180,7 +164,7 @@ export function GatewayPage() {
               },
             ].map((item, i) => (
               <Reveal key={item.title} index={i}>
-                <div className="h-full rounded-card border border-border bg-surface p-6 shadow-card dark:shadow-none">
+                <div className="gateway-glass card-surface h-full p-6">
                   <h2 className="font-heading text-base font-semibold text-foreground">{item.title}</h2>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted">{item.text}</p>
                 </div>
@@ -190,45 +174,41 @@ export function GatewayPage() {
         </section>
 
         {/* How it works */}
-        <section id="how" className="scroll-mt-28 px-4 py-16 sm:py-20" aria-labelledby="how-title">
-          <div className="mx-auto max-w-6xl">
+        <section id="how" className="gateway-content-section gateway-content-section--how scroll-mt-28 px-4 py-16 sm:py-20" aria-labelledby="how-title">
+          <div className="relative z-10 mx-auto max-w-6xl">
             <Reveal>
               <h2 id="how-title" className="text-center font-heading text-2xl font-bold tracking-tight sm:text-3xl">
                 How it works
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-center text-sm leading-relaxed text-muted">
-                Four steps, one responsible owner each, nothing automated that a human hasn’t approved.
+                From a validated data file to a reviewed worklist, with a clear owner and approval point at every step.
               </p>
             </Reveal>
-            <div className="relative mt-12">
-              {/* Connecting line draws between steps on scroll */}
-              <div aria-hidden className="absolute left-0 right-0 top-7 hidden h-0.5 bg-border md:block">
-                <motion.div
-                  className="h-full origin-left bg-accent/50"
-                  initial={{ scaleX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  viewport={{ once: true, margin: '-80px' }}
-                  transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }}
-                />
-              </div>
-              <div className="grid gap-8 md:grid-cols-4 md:gap-5">
-                {STEPS.map((step, i) => (
-                  <Reveal key={step.title} index={i} className="relative">
-                    <StepCard index={i + 1} {...step} />
-                  </Reveal>
-                ))}
-              </div>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map((step, i) => (
+                <Reveal key={step.title} index={i}>
+                  <StepCard index={i + 1} {...step} />
+                </Reveal>
+              ))}
             </div>
+            <Reveal>
+              <div className="gateway-glass card-surface mx-auto mt-7 max-w-4xl rounded-2xl px-5 py-4 text-center text-sm leading-relaxed text-muted sm:px-7">
+                <span className="font-semibold text-foreground">A practical handoff:</span> data teams validate and approve the inputs; care teams receive an explainable priority list and choose the next action.
+              </div>
+            </Reveal>
           </div>
         </section>
 
         {/* Features */}
-        <section id="features" className="scroll-mt-28 px-4 py-16 sm:py-20" aria-labelledby="features-title">
-          <div className="mx-auto max-w-6xl">
+        <section id="features" className="gateway-content-section gateway-content-section--features scroll-mt-28 px-4 py-16 sm:py-20" aria-labelledby="features-title">
+          <div className="relative z-10 mx-auto max-w-6xl">
             <Reveal>
               <h2 id="features-title" className="text-center font-heading text-2xl font-bold tracking-tight sm:text-3xl">
                 Why care teams trust it
               </h2>
+              <p className="mx-auto mt-3 max-w-xl text-center text-sm leading-relaxed text-muted">
+                RiskLens is designed to make prioritization easier to review, explain, and govern across care and data teams.
+              </p>
             </Reveal>
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((f, i) => (
@@ -241,32 +221,33 @@ export function GatewayPage() {
         </section>
 
         {/* Evidence */}
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="gateway-content-section gateway-content-section--evidence px-4">
           <Reveal>
             <EvidenceBlock />
           </Reveal>
         </div>
 
-        {/* Closing CTA: Midnight Navy high-contrast dark section */}
-        <section className="px-4 py-16 sm:py-24" aria-labelledby="closing-title">
-          <div className="mx-auto max-w-3xl rounded-card border border-border/20 bg-navy p-8 text-center text-white shadow-card sm:p-12 dark:border-border dark:bg-surface dark:shadow-none">
+        {/* Closing CTA */}
+        <section className="gateway-content-section gateway-content-section--closing px-4 py-16 sm:py-24" aria-labelledby="closing-title">
+          <div className="gateway-glass relative z-10 mx-auto grid max-w-6xl items-center gap-8 rounded-card p-5 shadow-card sm:p-8 lg:grid-cols-[1.05fr_0.95fr]">
             <Reveal>
-              <h2 id="closing-title" className="font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Start with the members who need the most care
-              </h2>
-              <p className="mt-3 inline-flex items-center rounded-full border border-gold/35 bg-gold/15 px-3 py-1 text-xs font-semibold text-gold-light">
-                Pilot-ready workflow
-              </p>
-              <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-white/80">
-                Bring one dataset, approve the mapping, and hand your care managers a ranked,
-                explainable list the same day, in a pilot setting.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <div className="text-center lg:text-left">
+                <h2 id="closing-title" className="font-heading text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                  Start with the members who need the most care
+                </h2>
+                <p className="mt-3 inline-flex items-center rounded-full border border-gold/35 bg-gold/15 px-3 py-1 text-xs font-semibold text-gold-text">
+                  Pilot-ready
+                </p>
+                <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
+                  Bring one dataset, approve the mapping, and hand your care managers a ranked,
+                  explainable list the same day, in a pilot setting.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <Link
                   to="/register"
                   className={cn(
                     buttonVariants({ size: 'lg' }),
-                    'group dark:bg-accent dark:text-navy dark:hover:bg-accent-strong',
+                    'group',
                   )}
                 >
                   Create account
@@ -274,21 +255,30 @@ export function GatewayPage() {
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex h-12 items-center justify-center rounded-control border border-white/25 bg-white/10 px-6 text-base font-semibold text-white transition-colors hover:border-primary hover:bg-white/15 dark:border-border dark:bg-surface-2 dark:hover:border-accent dark:hover:bg-surface-2/80"
+                  className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }))}
                 >
                   Sign in
                 </Link>
+                </div>
               </div>
             </Reveal>
+            <figure className="gateway-image-frame overflow-hidden rounded-2xl border border-border p-2">
+              <img
+                src="/images/gateway-hero.jpg"
+                alt="A clinician sharing a care conversation with an older adult"
+                className="aspect-video w-full rounded-xl object-contain"
+                loading="lazy"
+              />
+            </figure>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border bg-surface px-4 py-10">
+      <footer className="gateway-glass border-t border-border px-4 py-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6">
           <div className="flex flex-col gap-2">
             <Logo />
-            <p className="text-xs text-muted">Sample data, not real results. No PHI in this build.</p>
+            <p className="text-xs text-muted">Explainable hospitalisation-risk scoring for care teams.</p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-2">
             {['How it works', 'Features', 'Evidence'].map((label, i) => (
@@ -303,19 +293,19 @@ export function GatewayPage() {
             ))}
             <button
               type="button"
-              onClick={() => toast.info('[TERMS]: placeholder link, undecided content')}
+              onClick={() => toast.info('Terms of Use are governed by your organization workspace agreement.')}
               className="h-11 rounded-full px-3 text-sm font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
             >
-              [TERMS]
+              Terms of Use
             </button>
             <button
               type="button"
-              onClick={() => toast.info('[PRIVACY NOTICE]: placeholder link, undecided content')}
+              onClick={() => toast.info('Access is enforced via role-based Spring Security sessions and organization isolation.')}
               className="h-11 rounded-full px-3 text-sm font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
             >
-              [PRIVACY NOTICE]
+              Privacy &amp; Security
             </button>
-            <span className="px-2 text-sm text-muted">© 2026 [ORGANISATION NAME]</span>
+            <span className="px-2 text-sm text-muted">© 2026 RiskLens</span>
           </nav>
         </div>
       </footer>
@@ -335,7 +325,7 @@ function StepCard({
   text: string
 }) {
   return (
-    <div className="rounded-card border border-border bg-surface p-5 shadow-card transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-card-hover dark:shadow-none dark:hover:border-accent/40">
+    <div className="gateway-glass card-surface p-5">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft font-heading text-sm font-bold text-accent-strong dark:text-accent">
           {index}

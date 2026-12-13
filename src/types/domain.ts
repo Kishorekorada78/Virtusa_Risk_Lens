@@ -1,12 +1,22 @@
 export type Role = 'care_manager' | 'data_engineer'
 export type Tier = 'high' | 'medium' | 'lower'
 export type ReasonDirection = 'raises' | 'lowers'
+export type DataSourceKind = 'sample' | 'production'
+
+export interface ModelProvenance {
+  modelName: string
+  modelVersion: string
+  predictionHorizon: string
+  scoredAt: string | null
+  cohortLabel?: string
+  dataSource: DataSourceKind
+}
 
 export interface Reason {
   id: string
   label: string
   direction: ReasonDirection
-  /** Relative contribution weight (0–1), sample data. */
+  /** Relative contribution weight (0–1). */
   weight: number
   detail: string
 }
@@ -15,10 +25,12 @@ export interface Member {
   id: string
   ageBand: string
   tier: Tier
-  /** Model risk score 0–100, sample data. */
+  /** Model risk score 0–100. */
   riskScore: number
   scoreTrend: number[]
   reasonIds: string[]
+  /** Hydrated reason objects returned by API so UI does not look up mock tables. */
+  reasons?: Reason[]
   lastReviewedAt: string | null
   assignedTo: string | null
   summary: string
@@ -43,6 +55,21 @@ export interface MemberDetail extends Member {
   reasons: Reason[]
   notes: MemberNote[]
   outreach: OutreachPlan | null
+  rank?: number
+  cohortTotal?: number
+  predictionHorizon?: string
+  modelVersion?: string
+  dataSource?: DataSourceKind
+}
+
+export interface DatasetQualitySummary {
+  rowCount: number
+  columnCount: number
+  missingCellPct: number
+  duplicateMemberIds: number
+  invalidDates: number
+  dateRangeLabel?: string
+  columnsDetected?: string[]
 }
 
 export interface DatasetSummary {
@@ -51,6 +78,14 @@ export interface DatasetSummary {
   rows: number
   sizeKb: number
   uploadedAt: string
+  customer?: string
+  description?: string
+  effectiveDate?: string
+  quality?: DatasetQualitySummary
+  dataSource?: DataSourceKind
+  status?: string
+  validRows?: number
+  quarantinedRows?: number
 }
 
 export interface ValidationCheck {
@@ -58,6 +93,42 @@ export interface ValidationCheck {
   label: string
   passed: boolean
   detail: string
+}
+
+export interface ValidationIssue {
+  rowNumber: number
+  memberId?: string | null
+  field: string
+  code: string
+  severity: 'error' | 'warning'
+  message: string
+}
+
+export interface DatasetValidationResult {
+  fileName: string
+  sizeKb: number
+  rows: number
+  checks: ValidationCheck[]
+  quality: DatasetQualitySummary
+  allPassed: boolean
+  dataSource?: DataSourceKind
+  issues?: ValidationIssue[]
+}
+
+export interface DatasetUploadInput {
+  file: File
+  name: string
+  customer?: string
+  description?: string
+  effectiveDate?: string
+}
+
+export interface DatasetUploadResult {
+  dataset: DatasetSummary
+  checks: ValidationCheck[]
+  quality: DatasetQualitySummary
+  dataSource?: DataSourceKind
+  issuesCount?: number
 }
 
 export interface MappingField {
@@ -68,12 +139,30 @@ export interface MappingField {
   confidence: number
   required: boolean
   approved: boolean
+  targetOptions?: string[]
 }
 
 export interface MappingProgress {
   approvedRequired: number
   totalRequired: number
   allApproved: boolean
+}
+
+export interface ValueRule {
+  id: string
+  field: string
+  sourceValue: string
+  targetValue: string
+  editable?: boolean
+}
+
+export interface MappingResponse {
+  fields: MappingField[]
+  progress: MappingProgress
+  targetOptions?: string[]
+  valueRules?: ValueRule[]
+  dataset?: DatasetSummary | null
+  dataSource?: DataSourceKind
 }
 
 export interface PipelineStep {
@@ -86,6 +175,8 @@ export interface PipelineStep {
 export interface PipelineState {
   steps: PipelineStep[]
   updatedAt: string
+  datasetName?: string
+  dataSource?: DataSourceKind
 }
 
 export interface StatCardData {
@@ -117,6 +208,8 @@ export interface EvidenceReport {
   pilotN: number
   eventsTotal: number
   measuredNote: string[]
+  modelProvenance?: ModelProvenance
+  dataSource?: DataSourceKind
 }
 
 export type AuditAction = 'dataset' | 'mapping' | 'worklist' | 'outreach' | 'model'
@@ -138,12 +231,21 @@ export interface ApprovalFeedItem {
   at: string
 }
 
+export interface ModelComparisonSummary {
+  modelPct: number
+  baselinePct: number
+  caption: string
+}
+
 export interface HomeStats {
   stats: StatCardData[]
   worklistPreview: Member[]
   focusMemberId: string
   approvals: ApprovalFeedItem[]
   capacity: { value: number; due: number; unit: string }
+  modelComparison?: ModelComparisonSummary
+  modelProvenance?: ModelProvenance
+  dataSource?: DataSourceKind
 }
 
 export type WorklistStatusFilter = 'all' | 'new' | 'reviewed' | 'outreach'

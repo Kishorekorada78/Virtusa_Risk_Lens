@@ -5,24 +5,26 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { PageTransition } from '@/components/common/PageTransition'
 import { TierChip } from '@/components/common/TierChip'
 import { ScoreBar } from '@/components/common/ScoreBar'
+import { EmptyState, ErrorState } from '@/components/common/QueryState'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWorklist } from '@/services/api/hooks'
-import { REASONS } from '@/services/mock/data'
 import { formatDate, initialsOf } from '@/lib/format'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 /** "Member reasons" index: every member with their top reasons, linking to /member/:id. */
 export function MembersPage() {
   const [q, setQ] = useState('')
-  const { data, isFetching } = useWorklist({ q, sort: 'score', page: 1, pageSize: 24 })
+  const { data, isFetching, isError, error, refetch } = useWorklist({ q, sort: 'score', page: 1, pageSize: 24 })
 
   return (
     <PageTransition>
       <PageHeader
         title="Member reasons"
         description="Every scored member with the model's top reasons. Open a member for the full explanation and actions."
+        dataSource={data?.items[0]?.dataSource}
       />
 
       <div className="mb-4 max-w-sm">
@@ -41,43 +43,60 @@ export function MembersPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {isFetching && !data
-          ? [...Array(6)].map((_, i) => <Skeleton key={i} className="h-44 rounded-card" />)
-          : data?.items.map((m) => (
-              <Link
-                key={m.id}
-                to={`/member/${m.id}`}
-                className="group rounded-card border border-border bg-surface p-5 shadow-card transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover dark:shadow-none dark:hover:border-accent/40"
-              >
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarFallback>{initialsOf(m.id)}</AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-foreground">{m.id}</span>
-                      <TierChip tier={m.tier} />
+      {isError ? (
+        <ErrorState
+          title="Could not load members"
+          error={error}
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
+        />
+      ) : data && data.items.length === 0 ? (
+        <EmptyState
+          title="No matching members"
+          description={q ? `No members match “${q}”.` : 'No scored members are available yet.'}
+          action={
+            q ? (
+              <Button type="button" variant="secondary" size="sm" onClick={() => setQ('')}>
+                Clear search
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {isFetching && !data
+            ? [...Array(6)].map((_, i) => <Skeleton key={i} className="h-44 rounded-card" />)
+            : data?.items.map((m) => (
+                <Link
+                  key={m.id}
+                  to={`/member/${m.id}`}
+                  className="group rounded-card border border-border bg-surface p-5 shadow-card transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover dark:shadow-none dark:hover:border-accent/40"
+                >
+                  <div className="flex items-center gap-3">
+                    <Avatar>
+                      <AvatarFallback>{initialsOf(m.id)}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-foreground">{m.id}</span>
+                        <TierChip tier={m.tier} />
+                      </div>
+                      <p className="text-xs text-muted">
+                        {m.ageBand} · reviewed {formatDate(m.lastReviewedAt)}
+                      </p>
                     </div>
-                    <p className="text-xs text-muted">
-                      {m.ageBand} · reviewed {formatDate(m.lastReviewedAt)}
-                    </p>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-1"
+                      aria-hidden
+                    />
                   </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden
-                  />
-                </div>
-                <div className="mt-3 flex items-center gap-2">
-                  <ScoreBar score={m.riskScore} className="flex-1" />
-                  <span className="text-sm font-bold tabular-nums">{m.riskScore}</span>
-                </div>
-                <ul className="mt-3 flex flex-col gap-1.5">
-                  {m.reasonIds.slice(0, 2).map((rid) => {
-                    const r = REASONS[rid]
-                    if (!r) return null
-                    return (
-                      <li key={rid} className="flex items-center gap-2 text-xs">
+                  <div className="mt-3 flex items-center gap-2">
+                    <ScoreBar score={m.riskScore} className="flex-1" />
+                    <span className="text-sm font-bold tabular-nums">{m.riskScore}</span>
+                  </div>
+                  <ul className="mt-3 flex flex-col gap-1.5">
+                    {m.reasons.slice(0, 2).map((r) => (
+                      <li key={r.id} className="flex items-center gap-2 text-xs">
                         <span
                           className={
                             r.direction === 'raises'
@@ -89,15 +108,12 @@ export function MembersPage() {
                         </span>
                         <span className="truncate text-muted">{r.label}</span>
                       </li>
-                    )
-                  })}
-                </ul>
-              </Link>
-            ))}
-        {data && data.items.length === 0 && (
-          <p className="text-sm text-muted">No members match “{q}”.</p>
-        )}
-      </div>
+                    ))}
+                  </ul>
+                </Link>
+              ))}
+        </div>
+      )}
     </PageTransition>
   )
 }

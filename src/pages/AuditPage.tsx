@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { PageTransition } from '@/components/common/PageTransition'
+import { ErrorState } from '@/components/common/QueryState'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,6 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { IS_MOCK_MODE } from '@/services/api'
 import { useAudit } from '@/services/api/hooks'
 import { formatDateTime } from '@/lib/format'
 import { EASE, inView } from '@/lib/motion'
@@ -42,7 +44,7 @@ type DateRangeFilter = 'all' | '7d' | '30d'
 
 /** Audit log: vertical timeline, animated dots, filters, CSV export. Entries are immutable. */
 export function AuditPage() {
-  const { data, isLoading } = useAudit()
+  const { data, isLoading, isError, error, refetch, isFetching } = useAudit()
   const [action, setAction] = useState<AuditAction | 'all'>('all')
   const [q, setQ] = useState('')
   const [dateRange, setDateRange] = useState<DateRangeFilter>('all')
@@ -80,7 +82,7 @@ export function AuditPage() {
     a.download = 'risklens-audit-log.csv'
     a.click()
     URL.revokeObjectURL(url)
-    toast.success('Audit log exported as CSV (sample entries).')
+    toast.success(`Audit log exported as CSV${IS_MOCK_MODE ? ' (sample entries)' : ''}.`)
   }
 
   return (
@@ -145,64 +147,91 @@ export function AuditPage() {
         </div>
       </div>
 
-      <div className="rounded-card border border-border bg-surface p-6 shadow-card dark:shadow-none">
-        {isLoading ? (
-          <div className="flex flex-col gap-4">
-            {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-control" />)}
-          </div>
-        ) : (
-          <ol className="relative flex flex-col">
-            {/* Timeline spine */}
-            <div aria-hidden className="absolute bottom-4 left-[19px] top-4 w-px bg-border" />
-            {entries.map((entry, i) => {
-              const meta = ACTION_META[entry.action]
-              return (
-                <motion.li
-                  key={entry.id}
-                  className="relative flex gap-4 py-3 pl-0"
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={inView}
-                  transition={{ duration: 0.4, ease: [...EASE], delay: Math.min(i, 8) * 0.06 }}
-                >
-                  <span
-                    className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted"
-                    aria-hidden
+      {isError ? (
+        <ErrorState
+          title="Could not load audit log"
+          error={error}
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
+        />
+      ) : (
+        <div className="card-panel p-6">
+          {isLoading ? (
+            <div className="flex flex-col gap-4">
+              {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-control" />)}
+            </div>
+          ) : (
+            <ol className="relative flex flex-col">
+              {/* Timeline spine */}
+              {entries.length > 0 && (
+                <div aria-hidden className="absolute bottom-4 left-[19px] top-4 w-px bg-border" />
+              )}
+              {entries.map((entry, i) => {
+                const meta = ACTION_META[entry.action]
+                return (
+                  <motion.li
+                    key={entry.id}
+                    className="relative flex gap-4 py-3 pl-0"
+                    initial={{ opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={inView}
+                    transition={{ duration: 0.4, ease: [...EASE], delay: Math.min(i, 8) * 0.06 }}
                   >
-                    <motion.span
-                      initial={{ scale: 0 }}
-                      whileInView={{ scale: 1 }}
-                      viewport={inView}
-                      transition={{ duration: 0.2, ease: [...EASE], delay: Math.min(i, 8) * 0.05 }}
+                    <span
+                      className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted"
+                      aria-hidden
                     >
-                      <meta.icon className="h-4 w-4" />
-                    </motion.span>
-                  </span>
-                  <div className="min-w-0 flex-1 pb-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">{entry.title}</span>
-                      <Badge variant="neutral">{meta.label}</Badge>
+                      <motion.span
+                        initial={{ scale: 0 }}
+                        whileInView={{ scale: 1 }}
+                        viewport={inView}
+                        transition={{ duration: 0.2, ease: [...EASE], delay: Math.min(i, 8) * 0.05 }}
+                      >
+                        <meta.icon className="h-4 w-4" />
+                      </motion.span>
+                    </span>
+                    <div className="min-w-0 flex-1 pb-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-foreground">{entry.title}</span>
+                        <Badge variant="neutral">{meta.label}</Badge>
+                      </div>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
+                        <span>{entry.actor} ({entry.actorRole.replace('_', ' ')})</span>
+                        <span className="tabular-nums">{formatDateTime(entry.at)}</span>
+                        <code className="font-mono text-[11px]">{entry.id}</code>
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted">{entry.detail}</p>
                     </div>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
-                      <span>{entry.actor} ({entry.actorRole.replace('_', ' ')})</span>
-                      <span className="tabular-nums">{formatDateTime(entry.at)}</span>
-                      <code className="font-mono text-[11px]">{entry.id}</code>
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-muted">{entry.detail}</p>
-                  </div>
-                </motion.li>
-              )
-            })}
-            {entries.length === 0 && (
-              <li className="py-8 text-center text-sm text-muted">No entries for this filter yet.</li>
-            )}
-          </ol>
-        )}
-        <p className="mt-2 border-t border-border pt-4 text-xs text-muted">
-          Sample audit entries, not real events. Entries cannot be edited or deleted in the product.
-          design; this demo keeps the same rule.
-        </p>
-      </div>
+                  </motion.li>
+                )
+              })}
+              {entries.length === 0 && (
+                <li className="py-8 text-center text-sm text-muted">
+                  No entries for this filter yet.{' '}
+                  {(action !== 'all' || q || dateRange !== 'all') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAction('all')
+                        setQ('')
+                        setDateRange('all')
+                      }}
+                      className="font-semibold text-accent underline-offset-4 hover:underline"
+                    >
+                      Reset filters
+                    </button>
+                  )}
+                </li>
+              )}
+            </ol>
+          )}
+          <p className="mt-2 border-t border-border pt-4 text-xs text-muted">
+            {IS_MOCK_MODE
+              ? 'Sample audit entries, not real events. Entries cannot be edited or deleted in the product design; this demo keeps the same rule.'
+              : 'Audit entries are append-only and cannot be edited or deleted.'}
+          </p>
+        </div>
+      )}
     </PageTransition>
   )
 }

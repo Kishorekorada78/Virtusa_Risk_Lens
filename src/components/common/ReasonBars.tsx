@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Reasons as animated bars labelled "raises" or "lowers".
- * Raises = accent fill; lowers = neutral fill. Weights are sample data.
+ * Raises = accent fill; lowers = neutral fill.
  */
 export function ReasonBars({
   reasons,
@@ -49,7 +49,7 @@ export function ReasonBars({
           <div
             className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
             role="img"
-            aria-label={`${reason.direction === 'raises' ? 'Raises' : 'Lowers'} risk: ${reason.label}, weight ${reason.weight.toFixed(2)} (sample)`}
+            aria-label={`${reason.direction === 'raises' ? 'Raises' : 'Lowers'} risk: ${reason.label}, weight ${reason.weight.toFixed(2)}`}
           >
             <motion.div
               className={cn(

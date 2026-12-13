@@ -1,18 +1,19 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AuthLayout } from '@/pages/auth/AuthLayout'
-import { Logo } from '@/components/common/Logo'
 import { RoleSelector } from '@/components/common/RoleSelector'
+import { getErrorMessage } from '@/components/common/QueryState'
 import { Button, type ButtonStatus } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { homeFor, useSession } from '@/services/session'
+import { IS_MOCK_MODE } from '@/services/api'
+import { useSession } from '@/services/session'
 import { passwordStrength, registerSchema, strengthLabels, type RegisterValues } from '@/lib/validators'
 import { EASE } from '@/lib/motion'
 import type { Role } from '@/types/domain'
@@ -20,11 +21,12 @@ import { cn } from '@/lib/utils'
 
 const STRENGTH_SCALE = [0.12, 0.4, 0.68, 1]
 
-/** Account creation. Mock only: creates a sample session for the chosen role. */
+/** Account creation. Uses /api/auth/register in HTTP mode and sample session in mock mode. */
 export function RegisterPage() {
-  const { login } = useSession()
-  const navigate = useNavigate()
+  const { signUp } = useSession()
   const [status, setStatus] = useState<ButtonStatus>('idle')
+  const [registeredName, setRegisteredName] = useState<string | null>(null)
+  const [registeredRole, setRegisteredRole] = useState<Role>('care_manager')
 
   const {
     register,
@@ -51,47 +53,108 @@ export function RegisterPage() {
 
   const onSubmit = handleSubmit(async (values) => {
     setStatus('loading')
-    await new Promise((r) => setTimeout(r, 800))
-    login(
-      { name: values.fullName, email: values.email, role: values.role, org: values.organisation },
-      true,
-    )
-    setStatus('success')
-    await new Promise((r) => setTimeout(r, 600))
-    navigate(homeFor(values.role), { replace: true })
+    if (IS_MOCK_MODE) {
+      await new Promise((r) => setTimeout(r, 800))
+      setStatus('success')
+      setRegisteredName(values.fullName)
+      setRegisteredRole(values.role)
+      return
+    }
+
+    try {
+      const registered = await signUp({
+        fullName: values.fullName,
+        email: values.email,
+        organisation: values.organisation,
+        password: values.password,
+        role: values.role,
+      })
+      setStatus('success')
+      setRegisteredName(values.fullName)
+      setRegisteredRole(registered.role)
+    } catch (err) {
+      setStatus('idle')
+      toast.error(getErrorMessage(err, 'Could not create account.'))
+    }
   })
 
   return (
-    <AuthLayout
-      title="From approved mappings to a ranked worklist in about a day."
-      subtitle="Onboarding is designed for roughly a day and will be measured in a pilot (not proven yet). All demo data is sample data, not real results."
-      highlights={[
-        'Upload a customer file and approve the mapping',
-        'Work a weekly list sized to your capacity',
-        'Every approval is recorded in the audit log',
-      ]}
-    >
-      <div className="mb-8 flex items-center justify-between">
-        <Logo />
-        <Link to="/" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
-          Back to gateway
-        </Link>
-      </div>
+    <AuthLayout background="register">
+      <div className="auth-form-content mx-auto w-full max-w-2xl">
+        <AnimatePresence mode="wait" initial={false}>
+          {registeredName ? (
+            <motion.div
+              key="registration-success"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="flex min-h-[420px] flex-col items-center justify-center text-center"
+              role="status"
+              aria-live="polite"
+            >
+              <motion.div
+                initial={{ scale: 0.6, rotate: -12 }}
+                animate={{ scale: [0.6, 1.08, 1], rotate: [-12, 4, 0] }}
+                transition={{ duration: 0.6, ease: EASE }}
+                className="relative flex h-20 w-20 items-center justify-center rounded-full border border-primary/30 bg-primary/12 text-primary shadow-lg shadow-primary/10"
+              >
+                <CheckCircle2 className="h-11 w-11" strokeWidth={1.7} aria-hidden />
+                <motion.span
+                  className="absolute -right-1 -top-1 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-accent shadow-card"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: [0, 1.2, 1] }}
+                  transition={{ delay: 0.24, duration: 0.35, ease: EASE }}
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden />
+                </motion.span>
+              </motion.div>
+              <p className="mt-7 text-xs font-bold uppercase tracking-[0.16em] text-primary">You’re all set</p>
+              <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight sm:text-4xl">Registration successful</h1>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted sm:text-base">
+                Welcome, {registeredName}. Your account is ready. Sign in as a{' '}
+                {registeredRole === 'data_engineer' ? 'Data engineer' : 'Care manager'} to continue.
+              </p>
+              <Link
+                to="/login"
+                state={{ role: registeredRole }}
+                className="auth-submit-button mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 text-sm font-semibold text-primary-foreground transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Sign in as {registeredRole === 'data_engineer' ? 'Data engineer' : 'Care manager'}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="registration-form"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: EASE }}
+            >
+        <div className="text-center">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-accent">Start your care workspace</p>
+          <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Create your account</h1>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+            Choose the role that best matches your work. We’ll prepare your care workspace to suit it.
+          </p>
+        </div>
 
-      <div className="rounded-card border border-border bg-surface p-6 shadow-card sm:p-8 dark:shadow-none">
-        <h1 className="font-heading text-2xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-1.5 text-sm text-muted">
-          Sample registration: no email verification, no PHI, nothing leaves your browser.
-        </p>
+        <form className="mt-7 flex flex-col gap-5" onSubmit={onSubmit} noValidate>
+          <RoleSelector
+            value={role}
+            onChange={(r: Role) => setValue('role', r, { shouldValidate: true })}
+            name="register"
+            label="Choose your role"
+          />
 
-        <form className="mt-6 flex flex-col gap-5" onSubmit={onSubmit} noValidate>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="fullName">Full name</Label>
               <Input
                 id="fullName"
                 autoComplete="name"
-                placeholder="[NAME]"
+                placeholder="Elena Rostova"
                 aria-invalid={!!errors.fullName}
                 {...register('fullName')}
               />
@@ -104,7 +167,7 @@ export function RegisterPage() {
               <Input
                 id="org"
                 autoComplete="organization"
-                placeholder="[ORGANISATION NAME]"
+                placeholder="RiskLens Demo Health Plan"
                 aria-invalid={!!errors.organisation}
                 {...register('organisation')}
               />
@@ -120,7 +183,7 @@ export function RegisterPage() {
               id="work-email"
               type="email"
               autoComplete="email"
-              placeholder="[EMAIL]"
+              placeholder="name@healthplan.org"
               aria-invalid={!!errors.email}
               {...register('email')}
             />
@@ -128,13 +191,6 @@ export function RegisterPage() {
               <p className="text-xs font-medium text-danger">{errors.email.message}</p>
             )}
           </div>
-
-          <RoleSelector
-            value={role}
-            onChange={(r: Role) => setValue('role', r, { shouldValidate: true })}
-            name="register"
-            label="Role"
-          />
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-password">Password</Label>
@@ -149,7 +205,7 @@ export function RegisterPage() {
             {/* Animated strength meter */}
             <div className="mt-1">
               <div className="flex items-center justify-between text-xs text-muted">
-                <span>Password rule: [PASSWORD RULE]</span>
+                <span>Password rule: at least 8 characters</span>
                 {strength > 0 && (
                   <AnimatePresence mode="wait">
                     <motion.span
@@ -208,17 +264,17 @@ export function RegisterPage() {
               <button
                 type="button"
                 className="font-semibold text-accent underline-offset-4 hover:underline"
-                onClick={() => toast.info('[TERMS]: placeholder link, undecided content')}
+                onClick={() => toast.info('Terms of Use are governed by your organization workspace agreement.')}
               >
-                [TERMS]
+                Terms of Use
               </button>{' '}
               and the{' '}
               <button
                 type="button"
                 className="font-semibold text-accent underline-offset-4 hover:underline"
-                onClick={() => toast.info('[PRIVACY NOTICE]: placeholder link, undecided content')}
+                onClick={() => toast.info('Please contact your organization for details about how account information is handled.')}
               >
-                [PRIVACY NOTICE]
+                Privacy Policy
               </button>
               .
             </label>
@@ -227,7 +283,7 @@ export function RegisterPage() {
             <p className="text-xs font-medium text-danger">{errors.acceptTerms.message}</p>
           )}
 
-          <Button type="submit" size="lg" className="w-full" status={status} disabled={status !== 'idle'}>
+          <Button type="submit" size="lg" className="auth-submit-button w-full rounded-full" status={status} disabled={status !== 'idle'}>
             {status === 'idle' && (
               <>
                 Create account
@@ -243,6 +299,9 @@ export function RegisterPage() {
             Sign in
           </Link>
         </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </AuthLayout>
   )

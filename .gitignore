@@ -5,3 +5,10 @@ dist-ssr
 *.tsbuildinfo
 .env
 .DS_Store
+.neon
+
+backend/target/
+**/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -4,6 +4,7 @@ import {
   Calendar,
   CalendarCheck,
   CheckCircle2,
+  ClipboardCheck,
   TrendingUp,
   Users,
   type LucideIcon,
@@ -16,11 +17,16 @@ import type { StatCardData } from '@/types/domain'
 import { cn } from '@/lib/utils'
 
 const STAT_ICONS: Record<string, LucideIcon> = {
+  'st-scored': Users,
   'st-members': Users,
   'st-high': Calendar,
+  'st-reviewed': ClipboardCheck,
+  'st-outreach': CalendarCheck,
   'st-due': CheckCircle2,
-  'st-caught': CalendarCheck,
   'ev-auc': TrendingUp,
+  'ev-pr': Activity,
+  'ev-brier': CheckCircle2,
+  'ev-gap': Users,
   'ev-caught': CheckCircle2,
   'ev-cal': Activity,
   'ev-n': Users,
@@ -34,7 +40,7 @@ export function StatCard({ stat, className }: { stat: StatCardData; className?: 
   const isGold = GOLD_STATS.has(stat.id)
 
   return (
-    <SpotlightCard className={className} aria-label={`${stat.label}: sample value ${stat.value}`}>
+    <SpotlightCard className={className} aria-label={`${stat.label}: ${stat.value}`}>
       <div className="flex items-center gap-2">
         <span
           className={cn(
