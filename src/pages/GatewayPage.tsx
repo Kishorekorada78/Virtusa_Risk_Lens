@@ -264,8 +264,8 @@ export function GatewayPage() {
             </Reveal>
             <figure className="gateway-image-frame overflow-hidden rounded-2xl border border-border p-2">
               <img
-                src="/images/gateway-hero.jpg"
-                alt="A clinician sharing a care conversation with an older adult"
+                src="/images/auth-register-background.jpg"
+                alt="A care team reviewing a member’s care plan together"
                 className="aspect-video w-full rounded-xl object-contain"
                 loading="lazy"
               />

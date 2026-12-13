@@ -117,8 +117,8 @@
     min-height: 100dvh;
     background-color: #080808;
     background-image:
-      radial-gradient(ellipse 70% 78% at 72% 48%, hsl(0 0% 26% / 0.34) 0%, hsl(0 0% 18% / 0.2) 42%, transparent 78%),
-      radial-gradient(ellipse 38% 56% at 12% 8%, hsl(0 0% 17% / 0.16), transparent 74%),
+      radial-gradient(ellipse 70% 78% at 72% 48%, hsl(0 0% 26% / 0.2) 0%, hsl(0 0% 18% / 0.12) 42%, transparent 78%),
+      radial-gradient(ellipse 38% 56% at 12% 8%, hsl(0 0% 17% / 0.1), transparent 74%),
       linear-gradient(112deg, #080808 0%, #111111 58%, #090909 100%);
     background-size: cover;
     background-attachment: fixed;
@@ -126,7 +126,7 @@
 
   /* Preserve the existing dark backdrop on the public gateway and auth screens. */
   .dark body {
-    background-color: hsl(var(--background));
+    background-color: transparent;
     background-image:
       radial-gradient(ellipse 70% 55% at 8% 0%, hsl(213 64% 25% / 0.2), transparent 72%),
       radial-gradient(ellipse 55% 45% at 96% 18%, hsl(164 54% 18% / 0.14), transparent 74%),
@@ -200,24 +200,51 @@
     background-size: cover;
     background-repeat: no-repeat;
     background-attachment: fixed;
+    --accent: 158 92% 26%;
+    --accent-strong: 161 94% 23%;
+    --accent-soft: 152 65% 93%;
+    --on-accent: 0 0% 100%;
+  }
+
+  .dark .auth-page {
+    --accent: 155 72% 52%;
+    --accent-strong: 153 76% 58%;
+    --accent-soft: 158 45% 16%;
+    --on-accent: 222 20% 6%;
   }
 
   .auth-page--login {
-    background-image: linear-gradient(105deg, hsl(213 45% 97% / 0.48) 0%, hsl(213 42% 96% / 0.36) 48%, hsl(214 42% 94% / 0.24) 100%), url('/images/gateway-hero.jpg');
-    background-position: center, 62% center;
+    background-image: none;
   }
 
   .auth-page--register {
-    background-image: linear-gradient(105deg, hsl(213 45% 97% / 0.48) 0%, hsl(213 42% 96% / 0.36) 48%, hsl(214 42% 94% / 0.24) 100%), url('/images/auth-register-background.jpg');
-    background-position: center, 62% center;
+    background-image: none;
   }
 
-  .dark .auth-page--login {
-    background-image: linear-gradient(105deg, hsl(220 22% 8% / 0.78) 0%, hsl(218 24% 10% / 0.66) 48%, hsl(218 28% 12% / 0.48) 100%), url('/images/gateway-hero.jpg');
+  .auth-page__image {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 74% center;
   }
 
-  .dark .auth-page--register {
-    background-image: linear-gradient(105deg, hsl(220 22% 8% / 0.78) 0%, hsl(218 24% 10% / 0.66) 48%, hsl(218 28% 12% / 0.48) 100%), url('/images/auth-register-background.jpg');
+  .auth-page--register .auth-page__image {
+    object-position: 70% center;
+  }
+
+  .auth-page__wash {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, hsl(216 30% 15% / 0.08) 0%, hsl(216 30% 15% / 0.12) 50%, hsl(216 30% 15% / 0.22) 100%);
+  }
+
+  .dark .auth-page__wash {
+    background: linear-gradient(105deg, hsl(220 26% 6% / 0.42) 0%, hsl(218 24% 8% / 0.38) 52%, hsl(218 28% 10% / 0.34) 100%);
   }
 
   .auth-topbar {
@@ -231,43 +258,63 @@
   }
 
   .auth-form-panel {
-    border-color: hsl(var(--border) / 0.62);
-    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.14), transparent 48%);
-    box-shadow: 0 22px 60px hsl(220 34% 12% / 0.13), inset 0 1px 0 hsl(0 0% 100% / 0.42);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
-    backdrop-filter: blur(22px) saturate(165%);
-  }
-
-  .auth-form-panel {
-    background-color: hsl(var(--surface) / 0.62);
+    border: 1px solid hsl(0 0% 100% / 0.46);
+    background-color: hsl(var(--surface) / 0.38);
+    background-image:
+      linear-gradient(145deg, hsl(0 0% 100% / 0.24), hsl(0 0% 100% / 0.06) 35%, transparent 66%),
+      linear-gradient(320deg, hsl(154 70% 45% / 0.07), transparent 48%);
+    box-shadow:
+      0 28px 80px hsl(220 34% 12% / 0.22),
+      0 8px 24px hsl(220 34% 12% / 0.12),
+      inset 0 1px 0 hsl(0 0% 100% / 0.72),
+      inset 0 -1px 0 hsl(0 0% 100% / 0.18);
+    -webkit-backdrop-filter: blur(16px) saturate(180%) contrast(108%);
+    backdrop-filter: blur(16px) saturate(180%) contrast(108%);
   }
 
   .dark .auth-form-panel {
-    border-color: hsl(210 32% 90% / 0.16);
-    background-color: hsl(var(--surface) / 0.68);
-    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.07), transparent 48%);
-    box-shadow: 0 22px 60px hsl(0 0% 0% / 0.24), inset 0 1px 0 hsl(0 0% 100% / 0.08);
+    border-color: hsl(210 35% 96% / 0.3);
+    background-color: hsl(220 20% 10% / 0.48);
+    background-image:
+      linear-gradient(145deg, hsl(0 0% 100% / 0.16), hsl(0 0% 100% / 0.035) 38%, transparent 68%),
+      linear-gradient(320deg, hsl(158 75% 48% / 0.08), transparent 52%);
+    box-shadow:
+      0 32px 90px hsl(0 0% 0% / 0.4),
+      0 8px 28px hsl(0 0% 0% / 0.22),
+      inset 0 1px 0 hsl(0 0% 100% / 0.28),
+      inset 0 -1px 0 hsl(0 0% 100% / 0.06);
+    -webkit-backdrop-filter: blur(18px) saturate(180%) contrast(110%);
+    backdrop-filter: blur(18px) saturate(180%) contrast(110%);
   }
 
   .auth-form-panel input:not([type='checkbox']) {
+    height: 2.625rem;
     border-radius: 0.9rem;
-    border-color: hsl(var(--border) / 0.9);
-    background-color: hsl(var(--surface) / 0.68);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    backdrop-filter: blur(16px) saturate(150%);
+    border-color: hsl(0 0% 100% / 0.52);
+    background-color: hsl(var(--surface) / 0.3);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.38), 0 4px 14px hsl(220 34% 12% / 0.06);
+    -webkit-backdrop-filter: blur(10px) saturate(165%);
+    backdrop-filter: blur(10px) saturate(165%);
+  }
+
+  .auth-register-form input:not([type='checkbox']) {
+    height: 2.5rem;
   }
 
   .dark .auth-form-panel input:not([type='checkbox']) {
-    border-color: hsl(210 32% 90% / 0.15);
-    background-color: hsl(var(--surface) / 0.62);
+    border-color: hsl(210 35% 96% / 0.2);
+    background-color: hsl(220 18% 7% / 0.36);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 4px 16px hsl(0 0% 0% / 0.12);
   }
 
   .auth-form-panel input:not([type='checkbox']):focus-visible {
-    background-color: hsl(var(--surface) / 0.9);
+    background-color: hsl(var(--surface) / 0.52);
+    border-color: hsl(var(--accent) / 0.56);
+    box-shadow: 0 0 0 3px hsl(var(--accent) / 0.14), inset 0 1px 0 hsl(0 0% 100% / 0.42);
   }
 
   .dark .auth-form-panel input:not([type='checkbox']):focus-visible {
-    background-color: hsl(var(--surface) / 0.84);
+    background-color: hsl(220 18% 8% / 0.52);
   }
 
   .auth-submit-button {
@@ -281,23 +328,14 @@
   }
 
   @media (max-width: 639px) {
-    .auth-page--login {
-      background-image: linear-gradient(180deg, hsl(213 45% 97% / 0.58) 0%, hsl(213 42% 96% / 0.44) 56%, hsl(214 42% 94% / 0.32) 100%), url('/images/gateway-hero.jpg');
-      background-position: center, 68% center;
+    .auth-page__image {
+      object-position: 78% center;
     }
 
-    .auth-page--register {
-      background-image: linear-gradient(180deg, hsl(213 45% 97% / 0.58) 0%, hsl(213 42% 96% / 0.44) 56%, hsl(214 42% 94% / 0.32) 100%), url('/images/auth-register-background.jpg');
-      background-position: center, 68% center;
+    .auth-page--register .auth-page__image {
+      object-position: 72% center;
     }
 
-    .dark .auth-page--login {
-      background-image: linear-gradient(180deg, hsl(220 22% 8% / 0.8) 0%, hsl(218 24% 10% / 0.7) 56%, hsl(218 28% 12% / 0.58) 100%), url('/images/gateway-hero.jpg');
-    }
-
-    .dark .auth-page--register {
-      background-image: linear-gradient(180deg, hsl(220 22% 8% / 0.8) 0%, hsl(218 24% 10% / 0.7) 56%, hsl(218 28% 12% / 0.58) 100%), url('/images/auth-register-background.jpg');
-    }
   }
 
   .gateway-hero {
@@ -323,7 +361,28 @@
     height: 100%;
     object-fit: cover;
     object-position: 58% center;
+    transition: opacity 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: opacity;
+  }
+
+  .gateway-background__image--hero {
     opacity: 1;
+  }
+
+  .gateway-background__image--care-team {
+    opacity: 0;
+  }
+
+  .gateway-background--care-team .gateway-background__image--hero {
+    opacity: 0;
+  }
+
+  .gateway-background--care-team .gateway-background__image--care-team {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gateway-background__image { transition: none; }
   }
 
   @media (max-width: 760px) {
@@ -341,25 +400,44 @@
   .gateway-background__wash {
     position: absolute;
     inset: 0;
-    background: linear-gradient(105deg, hsl(210 42% 97% / 0.78) 0%, hsl(214 42% 96% / 0.66) 55%, hsl(214 42% 96% / 0.54) 100%);
+    background: linear-gradient(105deg, hsl(210 42% 97% / 0.48) 0%, hsl(214 42% 96% / 0.36) 55%, hsl(214 42% 96% / 0.26) 100%);
+  }
+
+  .gateway-page {
+    --accent: 158 92% 26%;
+    --accent-strong: 161 94% 23%;
+    --accent-soft: 152 65% 93%;
+    --on-accent: 0 0% 100%;
   }
 
   .dark .gateway-background__wash {
-    background: linear-gradient(105deg, hsl(220 22% 9% / 0.72) 0%, hsl(216 26% 13% / 0.62) 55%, hsl(216 26% 13% / 0.5) 100%);
+    background: linear-gradient(105deg, hsl(220 22% 9% / 0.48) 0%, hsl(216 26% 13% / 0.38) 55%, hsl(216 26% 13% / 0.3) 100%);
   }
 
-  .gateway-content-section--assurances { background: hsl(var(--background) / 0.52); }
-  .gateway-content-section--how { background: hsl(210 50% 97% / 0.5); }
-  .gateway-content-section--features { background: hsl(var(--background) / 0.52); }
-  .gateway-content-section--evidence { background: hsl(210 50% 97% / 0.5); }
-  .gateway-content-section--closing { background: hsl(var(--background) / 0.52); }
+  .dark .gateway-page {
+    --accent: 155 72% 52%;
+    --accent-strong: 153 76% 58%;
+    --accent-soft: 158 45% 16%;
+    --on-accent: 222 20% 6%;
+  }
+
+  .gateway-page .text-muted {
+    color: hsl(var(--foreground) / 0.88);
+    font-weight: 500;
+  }
+
+  .gateway-content-section--assurances { background: hsl(var(--background) / 0.3); }
+  .gateway-content-section--how { background: hsl(210 50% 97% / 0.3); }
+  .gateway-content-section--features { background: hsl(var(--background) / 0.3); }
+  .gateway-content-section--evidence { background: hsl(210 50% 97% / 0.3); }
+  .gateway-content-section--closing { background: hsl(var(--background) / 0.3); }
 
   .dark .gateway-content-section--assurances,
   .dark .gateway-content-section--how,
   .dark .gateway-content-section--features,
   .dark .gateway-content-section--evidence,
   .dark .gateway-content-section--closing {
-    background: hsl(var(--background) / 0.48);
+    background: hsl(var(--background) / 0.3);
   }
 
   .gateway-glass:not(.card-surface) {
@@ -380,6 +458,38 @@
   }
 
   .gateway-glass.card-surface { background-color: hsl(var(--surface) / 0.76); }
+
+  .gateway-content-section .gateway-glass {
+    background-color: hsl(var(--surface) / 0.14);
+    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.08), transparent 58%);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+  }
+
+  .dark .gateway-content-section .gateway-glass {
+    background-color: hsl(var(--surface) / 0.14);
+    background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.08), transparent 58%);
+  }
+
+  .gateway-content-section--how .gateway-glass.card-surface {
+    background-color: hsl(var(--surface) / 0.24);
+    border-color: hsl(var(--foreground) / 0.24);
+  }
+
+  .gateway-content-section--how .gateway-glass.card-surface h3 {
+    color: hsl(var(--foreground));
+    text-shadow: 0 1px 4px hsl(220 35% 8% / 0.42);
+  }
+
+  .gateway-content-section--how .gateway-glass.card-surface p {
+    color: hsl(var(--foreground) / 0.88);
+    text-shadow: 0 1px 4px hsl(220 35% 8% / 0.58);
+  }
+
+  .dark .gateway-content-section--how .gateway-glass.card-surface {
+    background-color: hsl(var(--surface) / 0.3);
+    border-color: hsl(210 35% 94% / 0.25);
+  }
 
   .gateway-image-frame {
     border: 1px solid hsl(var(--border) / 0.66);
@@ -403,9 +513,40 @@
     backdrop-filter: blur(28px) saturate(165%);
   }
 
+  .gateway-nav-glass [role='switch'] {
+    border-color: hsl(0 0% 100% / 0.32);
+    background-color: hsl(var(--surface) / 0.28);
+    box-shadow: 0 6px 18px hsl(220 35% 8% / 0.12), inset 0 1px 0 hsl(0 0% 100% / 0.32);
+    -webkit-backdrop-filter: blur(16px) saturate(175%);
+    backdrop-filter: blur(16px) saturate(175%);
+  }
+
+  .gateway-nav-glass [role='switch'] > span {
+    background-color: hsl(var(--surface) / 0.34);
+    box-shadow: inset 0 1px 3px hsl(220 35% 8% / 0.22), inset 0 1px 0 hsl(0 0% 100% / 0.18);
+  }
+
+  .gateway-nav-glass [role='switch'] > span > span {
+    border: 1px solid hsl(0 0% 100% / 0.38);
+    background-color: hsl(var(--accent) / 0.68);
+    box-shadow: 0 4px 12px hsl(var(--accent) / 0.22), inset 0 1px 0 hsl(0 0% 100% / 0.4);
+    -webkit-backdrop-filter: blur(10px) saturate(180%);
+    backdrop-filter: blur(10px) saturate(180%);
+  }
+
   .dark .gateway-nav-glass {
     border-color: hsl(210 35% 90% / 0.16);
     background-color: hsl(220 18% 8% / 0.56);
+  }
+
+  .dark .gateway-nav-glass [role='switch'] {
+    border-color: hsl(210 35% 94% / 0.2);
+    background-color: hsl(220 22% 8% / 0.34);
+    box-shadow: 0 8px 22px hsl(0 0% 0% / 0.24), inset 0 1px 0 hsl(0 0% 100% / 0.12);
+  }
+
+  .dark .gateway-nav-glass [role='switch'] > span {
+    background-color: hsl(220 20% 5% / 0.42);
   }
 
   .gateway-hero .gateway-glass-button {
@@ -473,8 +614,8 @@
     border-color: hsl(0 0% 100% / 0.2);
     background-color: hsl(var(--surface) / 0.48);
     background-image:
-      linear-gradient(145deg, hsl(0 0% 100% / 0.1), transparent 38%, hsl(var(--accent) / 0.035) 72%, hsl(var(--primary-brand) / 0.025)),
-      linear-gradient(180deg, hsl(0 0% 100% / 0.035), transparent 32%);
+      linear-gradient(145deg, hsl(0 0% 100% / 0.045), transparent 38%, hsl(var(--accent) / 0.018) 72%, hsl(var(--primary-brand) / 0.012)),
+      linear-gradient(180deg, hsl(0 0% 100% / 0.018), transparent 32%);
     -webkit-backdrop-filter: blur(30px) saturate(185%);
     backdrop-filter: blur(30px) saturate(185%);
     box-shadow: 0 20px 48px hsl(0 0% 0% / 0.3), inset 0 1px 0 hsl(0 0% 100% / 0.13), inset 0 -1px 0 hsl(0 0% 100% / 0.035);
@@ -503,6 +644,21 @@
 }
 
 @layer utilities {
+  /* Keep gateway copy legible in light mode even over the photographic backdrop. */
+  html:not(.dark) .gateway-page .text-foreground {
+    color: hsl(222 47% 11%);
+  }
+
+  html:not(.dark) .gateway-page .text-muted {
+    color: hsl(215 25% 30%);
+    font-weight: 500;
+  }
+
+  .dark .gateway-page .text-muted {
+    color: hsl(218 16% 80%);
+    font-weight: 500;
+  }
+
   /* Skeleton shimmer — transform-only, disabled under reduced motion */
   .shimmer {
     position: relative;

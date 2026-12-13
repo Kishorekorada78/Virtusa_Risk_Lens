@@ -134,13 +134,13 @@ export function RegisterPage() {
             >
         <div className="text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-accent">Start your care workspace</p>
-          <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Create your account</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Create your account</h1>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Choose the role that best matches your work. We’ll prepare your care workspace to suit it.
           </p>
         </div>
 
-        <form className="mt-7 flex flex-col gap-5" onSubmit={onSubmit} noValidate>
+        <form className="auth-register-form mt-5 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
           <RoleSelector
             value={role}
             onChange={(r: Role) => setValue('role', r, { shouldValidate: true })}
@@ -148,8 +148,8 @@ export function RegisterPage() {
             label="Choose your role"
           />
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
               <Label htmlFor="fullName">Full name</Label>
               <Input
                 id="fullName"
@@ -162,7 +162,7 @@ export function RegisterPage() {
                 <p className="text-xs font-medium text-danger">{errors.fullName.message}</p>
               )}
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               <Label htmlFor="org">Organisation</Label>
               <Input
                 id="org"
@@ -177,7 +177,7 @@ export function RegisterPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <Label htmlFor="work-email">Work email</Label>
             <Input
               id="work-email"
@@ -192,7 +192,7 @@ export function RegisterPage() {
             )}
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <Label htmlFor="new-password">Password</Label>
             <Input
               id="new-password"
@@ -203,7 +203,7 @@ export function RegisterPage() {
               {...register('password')}
             />
             {/* Animated strength meter */}
-            <div className="mt-1">
+            <div className="mt-0.5">
               <div className="flex items-center justify-between text-xs text-muted">
                 <span>Password rule: at least 8 characters</span>
                 {strength > 0 && (
@@ -221,7 +221,7 @@ export function RegisterPage() {
                   </AnimatePresence>
                 )}
               </div>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-surface-2">
                 <motion.div
                   className={cn('h-full w-full origin-left rounded-full', strength >= 3 ? 'bg-accent' : 'bg-muted/60')}
                   initial={{ scaleX: 0 }}
@@ -235,7 +235,7 @@ export function RegisterPage() {
             )}
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <Label htmlFor="confirm-password">Confirm password</Label>
             <Input
               id="confirm-password"
@@ -259,7 +259,7 @@ export function RegisterPage() {
               }
               aria-invalid={!!errors.acceptTerms}
             />
-            <label htmlFor="accept-terms" className="mt-2.5 cursor-pointer text-sm leading-snug text-muted">
+            <label htmlFor="accept-terms" className="mt-1.5 cursor-pointer text-sm leading-snug text-muted">
               I agree to the{' '}
               <button
                 type="button"
@@ -293,7 +293,7 @@ export function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-6 text-sm text-muted">
+        <p className="mt-4 text-sm text-muted">
           Already have access?{' '}
           <Link to="/login" className="font-semibold text-accent underline-offset-4 hover:underline">
             Sign in

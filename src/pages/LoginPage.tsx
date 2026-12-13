@@ -93,7 +93,7 @@ export function LoginPage() {
       <div className="auth-form-content mx-auto w-full max-w-2xl">
         <div className="text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-accent">Welcome back</p>
-          <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Sign in to RiskLens</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Sign in to RiskLens</h1>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Choose your role, then sign in with the email and password for your care team account.
           </p>

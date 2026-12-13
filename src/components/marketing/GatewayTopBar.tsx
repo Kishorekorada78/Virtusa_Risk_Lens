@@ -66,7 +66,7 @@ export function GatewayTopBar() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <ThemeToggle />
+          <ThemeToggle compact />
           {user ? (
             <Link to={homeFor(user.role)} className={cn(buttonVariants({ size: 'sm' }), 'hidden sm:inline-flex')}>
               Open app
