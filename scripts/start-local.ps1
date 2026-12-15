@@ -31,7 +31,7 @@ $beProc = Start-Process -FilePath $mvnw `
 Write-Host "Starting React Vite frontend on http://localhost:5173 ..." -ForegroundColor Green
 $feProc = Start-Process -FilePath "npm.cmd" `
     -ArgumentList "run", "dev", "--", "--port", "5173" `
-    -WorkingDirectory $RepoRoot `
+    -WorkingDirectory (Join-Path $RepoRoot "frontend") `
     -PassThru
 
 Write-Host ""
