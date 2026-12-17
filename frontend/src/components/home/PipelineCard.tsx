@@ -14,10 +14,10 @@ const STEP_ICONS: Record<string, LucideIcon> = {
 }
 
 const CARE_STEP_DETAILS: Record<string, { label: string; caption: string }> = {
-  'step-upload': { label: 'Add records', caption: 'Add clinical records to begin' },
-  'step-map': { label: 'Clinical review', caption: 'Care team reviews the information' },
-  'step-score': { label: 'Assess needs', caption: 'Waiting for clinical review' },
-  'step-work': { label: 'Plan outreach', caption: 'Care team follow-up plan' },
+  'step-upload': { label: 'Add health records', caption: 'Upload the file to begin' },
+  'step-map': { label: 'Check health details', caption: 'Care team checks the information' },
+  'step-score': { label: 'Review care needs', caption: 'Waiting for health details to be checked' },
+  'step-work': { label: 'Plan a follow-up', caption: 'Care team call or visit' },
 }
 
 /**
@@ -55,10 +55,10 @@ export function PipelineCard() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-accent" aria-hidden />
-          <h2 className="font-heading text-base font-semibold">Care pathway progress</h2>
+          <h2 className="font-heading text-base font-semibold">Care review progress</h2>
         </div>
         <span className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-muted-strong dark:text-muted">
-          {showSample ? 'Sample care pathway' : data.datasetName ? 'Clinical records ready' : 'Care pathway active'}
+          {showSample ? 'Sample care process' : data.datasetName ? 'Health records ready' : 'Care process active'}
         </span>
       </div>
       {data.steps.length === 0 ? (

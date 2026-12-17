@@ -5,6 +5,7 @@ import { ScoreBar } from '@/components/common/ScoreBar'
 import { initialsOf } from '@/lib/format'
 import type { Member, MemberDetail } from '@/types/domain'
 import { cn } from '@/lib/utils'
+import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 
 /** Compact member row used in worklist previews and floating sample cards. */
 export function MemberRow({
@@ -35,8 +36,8 @@ export function MemberRow({
         </div>
         {reason && topReasons > 0 && (
           <p className="mt-1.5 truncate text-xs text-muted">
-            {reason.direction === 'raises' ? 'Raises: ' : 'Lowers: '}
-            {reason.label}
+            {reason.direction === 'raises' ? 'Increases score: ' : 'Decreases score: '}
+            {clinicalReasonLabel(reason.label)}
           </p>
         )}
       </div>

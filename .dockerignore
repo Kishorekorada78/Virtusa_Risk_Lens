@@ -1,0 +1,14 @@
+.git
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/target
+**/dist
+**/__pycache__
+**/.pytest_cache
+data/external
+**/*.sqlite
+**/*.sqlite-*
+**/*.sqlite3
+**/*.sqlite3-*

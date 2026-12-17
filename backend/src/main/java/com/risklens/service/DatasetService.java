@@ -53,6 +53,7 @@ public class DatasetService {
     private final MappingValueRuleRepository valueRuleRepository;
     private final ValidationIssueRepository validationIssueRepository;
     private final ObjectMapper objectMapper;
+    private final DatasetAnalysisCache analysisCache;
 
     public DatasetService(
             CsvParserService csvParserService,
@@ -63,7 +64,8 @@ public class DatasetService {
             ColumnMappingRepository columnMappingRepository,
             MappingValueRuleRepository valueRuleRepository,
             ValidationIssueRepository validationIssueRepository,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            DatasetAnalysisCache analysisCache
     ) {
         this.csvParserService = csvParserService;
         this.mlServiceClient = mlServiceClient;
@@ -74,15 +76,17 @@ public class DatasetService {
         this.valueRuleRepository = valueRuleRepository;
         this.validationIssueRepository = validationIssueRepository;
         this.objectMapper = objectMapper;
+        this.analysisCache = analysisCache;
     }
 
     public DatasetValidationResultDto validateCsv(MultipartFile file) {
-        currentUserService.requireCurrentUser();
+        UserEntity user = currentUserService.requireCurrentUser();
         try {
             ParsedCsv parsed = csvParserService.parse(file);
-            MlMappingSuggestResponse suggested = mlServiceClient.suggestMappings(parsed.headers());
-            Map<String, String> targetToSource = buildTargetToSourceMap(suggested.suggestions());
-            MlValidateResponse mlVal = mlServiceClient.validateRows(parsed.rows(), targetToSource, Map.of());
+            var key = analysisCache.key(user.getId(), file);
+            var analysis = analyze(parsed, key);
+            analysisCache.put(key, analysis);
+            MlValidateResponse mlVal = analysis.validation();
 
             List<ValidationCheckDto> checks = buildValidationChecks(parsed, mlVal);
             DatasetQualitySummaryDto quality = toQualityDto(mlVal, parsed.headers());
@@ -99,7 +103,8 @@ public class DatasetService {
                     allPassed,
                     "production",
                     preview,
-                    issues
+                    issues,
+                    mlVal.issues().size()
             );
         } catch (CsvValidationException ex) {
             String safeName = CsvParserService.sanitizeFilename(file != null ? file.getOriginalFilename() : "upload.csv");
@@ -120,7 +125,8 @@ public class DatasetService {
                     false,
                     "production",
                     List.of(),
-                    issues
+                    issues,
+                    issues.size()
             );
         }
     }
@@ -143,9 +149,11 @@ public class DatasetService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
 
-        MlMappingSuggestResponse suggested = mlServiceClient.suggestMappings(parsed.headers());
+        var cacheKey = analysisCache.key(user.getId(), file);
+        var analysis = analyze(parsed, cacheKey);
+        MlMappingSuggestResponse suggested = analysis.suggestions();
+        MlValidateResponse mlVal = analysis.validation();
         Map<String, String> targetToSource = buildTargetToSourceMap(suggested.suggestions());
-        MlValidateResponse mlVal = mlServiceClient.validateRows(parsed.rows(), targetToSource, Map.of());
 
         List<ValidationCheckDto> checks = buildValidationChecks(parsed, mlVal);
         DatasetQualitySummaryDto quality = toQualityDto(mlVal, parsed.headers());
@@ -238,7 +246,7 @@ public class DatasetService {
         }
 
         // Persist validation issues
-        persistValidationIssues(dataset, mlVal.issues(), parsed.rows());
+        persistValidationIssues(dataset, mlVal.issues());
 
         auditService.record(
                 org,
@@ -257,6 +265,7 @@ public class DatasetService {
         );
 
         List<Map<String, String>> preview = parsed.rows().stream().limit(5).toList();
+        analysisCache.remove(cacheKey);
         return new DatasetUploadResultDto(
                 toSummaryDto(dataset),
                 checks,
@@ -323,8 +332,7 @@ public class DatasetService {
 
     public void persistValidationIssues(
             DatasetEntity dataset,
-            List<MlServiceClient.MlValidationIssue> mlIssues,
-            List<Map<String, String>> rawRows
+            List<MlServiceClient.MlValidationIssue> mlIssues
     ) {
         validationIssueRepository.deleteByDatasetId(dataset.getId());
         if (mlIssues == null || mlIssues.isEmpty()) {
@@ -342,13 +350,23 @@ public class DatasetService {
             entity.setIssueCode(issue.code());
             entity.setSeverity(issue.severity() != null ? issue.severity() : "error");
             entity.setMessage(issue.message());
-            if (issue.rowNumber() >= 1 && issue.rowNumber() <= rawRows.size()) {
-                entity.setRawRowJson(writeJson(rawRows.get(issue.rowNumber() - 1)));
-            }
+            // The original row is already stored once in the dataset's raw_rows_json.
             entity.setCreatedAt(now);
             entities.add(entity);
         }
         validationIssueRepository.saveAll(entities);
+    }
+
+    private DatasetAnalysisCache.Analysis analyze(ParsedCsv parsed, DatasetAnalysisCache.Key key) {
+        var cached = analysisCache.get(key);
+        if (cached != null) return cached;
+        MlMappingSuggestResponse suggestions = mlServiceClient.suggestMappings(parsed.headers());
+        var mappings = buildTargetToSourceMap(suggestions.suggestions());
+        MlValidateResponse validation = mlServiceClient.validateRowsSummary(parsed.rows(), mappings);
+        // Also discard row copies when talking to an older ML service version.
+        var summary = new MlValidateResponse(validation.allPassed(), validation.checks(), validation.quality(),
+                validation.issues(), List.of(), List.of());
+        return new DatasetAnalysisCache.Analysis(suggestions, summary);
     }
 
     public DatasetSummaryDto toSummaryDto(DatasetEntity ds) {
@@ -442,6 +460,7 @@ public class DatasetService {
 
     private static List<ValidationIssueDto> toIssueDtos(MlValidateResponse mlVal) {
         return mlVal.issues().stream()
+                .limit(15)
                 .map(it -> new ValidationIssueDto(
                         it.rowNumber(),
                         it.memberId(),

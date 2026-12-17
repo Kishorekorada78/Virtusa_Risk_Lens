@@ -71,6 +71,17 @@ def test_validate_quarantines_invalid_rows():
     assert "UNSUPPORTED_CATEGORY" in codes
 
 
+def test_validation_summary_omits_row_copies():
+    df = pd.read_csv(CUSTOMER_INVALID, keep_default_na=False)
+    rows = df.to_dict(orient="records")
+    full = ml_validate(ValidateRequest(rows=rows))
+    summary = ml_validate(ValidateRequest(rows=rows, summaryOnly=True))
+    assert summary.quality == full.quality
+    assert summary.issues == full.issues
+    assert summary.validRows == []
+    assert summary.quarantinedRows == []
+
+
 def test_predict_batch_is_deterministic_and_calibrated():
     _ensure_loaded()
     df = pd.read_csv(CUSTOMER_A, keep_default_na=False).head(10)

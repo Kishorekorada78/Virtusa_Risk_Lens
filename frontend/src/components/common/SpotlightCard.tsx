@@ -14,7 +14,7 @@ export function SpotlightCard({
   return (
     <div
       className={cn(
-        'group/card relative overflow-hidden rounded-card border border-border bg-surface p-6 shadow-card transition-[transform,border-color,box-shadow] duration-200',
+        'workspace-surface group/card relative overflow-hidden rounded-card border border-border bg-surface p-6 shadow-card transition-[transform,border-color,box-shadow] duration-200',
         'hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover',
         'dark:shadow-none dark:hover:border-accent/40',
         className,

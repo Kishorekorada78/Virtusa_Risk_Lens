@@ -80,7 +80,7 @@ export function Sidebar({
         fullyHidden && 'invisible',
       )}
     >
-      <div className="nav-glass flex w-full min-w-0 flex-col overflow-hidden rounded-card border border-border shadow-card">
+      <div className="nav-glass workspace-sidebar flex w-full min-w-0 flex-col overflow-hidden rounded-card border border-border shadow-card">
         <div
           className={cn(
             'border-b border-border/70 transition-[padding] duration-200',

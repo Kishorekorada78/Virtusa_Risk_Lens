@@ -15,7 +15,12 @@ import { EvidencePage } from '@/pages/EvidencePage'
 import { AuditPage } from '@/pages/AuditPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { DiseaseRiskPage } from '@/pages/DiseaseRiskPage'
+import { FollowUpsPage } from '@/pages/FollowUpsPage'
+import { MonitoringPage } from '@/pages/MonitoringPage'
+import { ResearchWorkflowPage } from '@/pages/ResearchWorkflowPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { AccessRequestsPage } from '@/pages/AccessRequestsPage'
 import type { Role } from '@/types/domain'
 
 const CM: Role[] = ['care_manager']
@@ -42,12 +47,17 @@ export function App() {
           <Route path="/upload" element={<RequireRole roles={DE}><UploadPage /></RequireRole>} />
           <Route path="/mapping" element={<RequireRole roles={DE}><MappingPage /></RequireRole>} />
           <Route path="/worklist" element={<RequireRole roles={CM}><WorklistPage /></RequireRole>} />
+          <Route path="/follow-ups" element={<RequireRole roles={CM}><FollowUpsPage /></RequireRole>} />
+          <Route path="/monitoring" element={<RequireRole roles={DE}><MonitoringPage /></RequireRole>} />
+          <Route path="/access-requests" element={<RequireRole roles={DE}><AccessRequestsPage /></RequireRole>} />
           <Route path="/members" element={<RequireRole roles={CM}><MembersPage /></RequireRole>} />
           <Route path="/member/:id" element={<RequireRole roles={CM}><MemberPage /></RequireRole>} />
           <Route path="/evidence" element={<RequireRole roles={BOTH}><EvidencePage /></RequireRole>} />
           <Route path="/audit" element={<RequireRole roles={BOTH}><AuditPage /></RequireRole>} />
           <Route path="/profile" element={<RequireRole roles={BOTH}><ProfilePage /></RequireRole>} />
           <Route path="/settings" element={<RequireRole roles={BOTH}><SettingsPage /></RequireRole>} />
+          <Route path="/disease-risk" element={<RequireRole roles={BOTH}><DiseaseRiskPage /></RequireRole>} />
+          <Route path="/research-workflow" element={<RequireRole roles={BOTH}><ResearchWorkflowPage /></RequireRole>} />
         </Route>
 
         <Route path="/app" element={<RoleLanding />} />

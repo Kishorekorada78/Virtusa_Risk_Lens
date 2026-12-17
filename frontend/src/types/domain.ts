@@ -113,6 +113,7 @@ export interface DatasetValidationResult {
   allPassed: boolean
   dataSource?: DataSourceKind
   issues?: ValidationIssue[]
+  issueCount?: number
 }
 
 export interface DatasetUploadInput {

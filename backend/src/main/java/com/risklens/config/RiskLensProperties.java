@@ -66,7 +66,7 @@ public class RiskLensProperties {
     }
 
     public static class DemoSeed {
-        private boolean enabled = true;
+        private boolean enabled = false;
         private String password = "RiskLensDemo!2026";
 
         public boolean isEnabled() {

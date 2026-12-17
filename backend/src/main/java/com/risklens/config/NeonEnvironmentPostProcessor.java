@@ -41,21 +41,20 @@ public class NeonEnvironmentPostProcessor implements EnvironmentPostProcessor {
 
         if (isBlank(explicitSpringUrl) && !isBlank(pooledUrl)) {
             JdbcParts pooled = parsePostgresUri(pooledUrl);
-            if (pooled != null) {
-                props.put("spring.datasource.url", pooled.jdbcUrl());
-                props.put("spring.datasource.username", pooled.username());
-                props.put("spring.datasource.password", pooled.password());
-            }
+            if (pooled == null) throw new IllegalStateException("DATABASE_URL is not a valid PostgreSQL connection URI.");
+            props.put("spring.datasource.url", pooled.jdbcUrl());
+            props.put("spring.datasource.username", pooled.username());
+            props.put("spring.datasource.password", pooled.password());
         }
 
         String explicitFlywayUrl = environment.getProperty("SPRING_FLYWAY_URL");
-        if (isBlank(explicitFlywayUrl) && !isBlank(directUrl)) {
+        // An explicit datasource override must also keep Flyway off the .env database.
+        if (isBlank(explicitSpringUrl) && isBlank(explicitFlywayUrl) && !isBlank(directUrl)) {
             JdbcParts direct = parsePostgresUri(directUrl);
-            if (direct != null) {
-                props.put("spring.flyway.url", direct.jdbcUrl());
-                props.put("spring.flyway.user", direct.username());
-                props.put("spring.flyway.password", direct.password());
-            }
+            if (direct == null) throw new IllegalStateException("DATABASE_URL_UNPOOLED is not a valid PostgreSQL connection URI.");
+            props.put("spring.flyway.url", direct.jdbcUrl());
+            props.put("spring.flyway.user", direct.username());
+            props.put("spring.flyway.password", direct.password());
         }
 
         mapIfMissing(environment, dotenv, props, "ML_SERVICE_URL", "risklens.ml-service-url");

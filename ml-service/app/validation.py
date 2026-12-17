@@ -83,12 +83,15 @@ def validate_rows(
     rows: list[dict[str, Any]],
     mappings: dict[str, str],
     encounter_rules: dict[str, str] | None = None,
+    summary_only: bool = False,
 ) -> ValidateResponse:
     """Validate mapped dataset rows, checking required values, types, ranges, units, categories, and duplicates."""
     rules = encounter_rules or {}
     issues: list[ValidationIssueItem] = []
     valid_rows: list[dict[str, Any]] = []
     quarantined_rows: list[dict[str, Any]] = []
+    valid_count = 0
+    quarantined_count = 0
 
     detected_columns = list(rows[0].keys()) if rows else []
 
@@ -269,23 +272,23 @@ def validate_rows(
 
         if row_issues:
             issues.extend(row_issues)
-            quarantined_rows.append(
-                {
-                    "rowNumber": idx,
-                    "memberId": member_id,
-                    "reasons": [it.message for it in row_issues],
-                    "raw": raw_row,
-                }
-            )
+            quarantined_count += 1
+            if not summary_only:
+                quarantined_rows.append(
+                    {"rowNumber": idx, "memberId": member_id,
+                     "reasons": [it.message for it in row_issues], "raw": raw_row}
+                )
         else:
-            valid_rows.append(canonical)
+            valid_count += 1
+            if not summary_only:
+                valid_rows.append(canonical)
 
     missing_pct = round((missing_cells / total_cells) * 100.0, 2) if total_cells > 0 else 0.0
     quality = DatasetQualityMetrics(
         rowCount=len(rows),
         columnCount=len(detected_columns),
-        validRowCount=len(valid_rows),
-        quarantinedRowCount=len(quarantined_rows),
+        validRowCount=valid_count,
+        quarantinedRowCount=quarantined_count,
         missingCellPct=missing_pct,
         duplicateMemberIds=duplicate_ids,
         invalidDates=invalid_dates,
@@ -297,7 +300,7 @@ def validate_rows(
             id="chk-rows",
             label="Non-empty dataset parsed",
             passed=len(rows) > 0,
-            detail=f"{len(rows):,} rows evaluated ({len(valid_rows):,} valid, {len(quarantined_rows):,} quarantined).",
+            detail=f"{len(rows):,} rows evaluated ({valid_count:,} valid, {quarantined_count:,} quarantined).",
         ),
         ValidationCheckSummary(
             id="chk-required-cols",
@@ -318,11 +321,11 @@ def validate_rows(
         ValidationCheckSummary(
             id="chk-types-units",
             label="Numeric types, units & categories",
-            passed=len(quarantined_rows) == 0,
+            passed=quarantined_count == 0,
             detail=(
                 "All rows passed type, range, and category rules."
-                if len(quarantined_rows) == 0
-                else f"{len(quarantined_rows)} row(s) failed validation and were quarantined."
+                if quarantined_count == 0
+                else f"{quarantined_count} row(s) failed validation and were quarantined."
             ),
         ),
         ValidationCheckSummary(
@@ -333,7 +336,7 @@ def validate_rows(
         ),
     ]
 
-    all_passed = len(rows) > 0 and len(missing_required_cols) == 0 and len(quarantined_rows) == 0
+    all_passed = len(rows) > 0 and len(missing_required_cols) == 0 and quarantined_count == 0
 
     return ValidateResponse(
         allPassed=all_passed,

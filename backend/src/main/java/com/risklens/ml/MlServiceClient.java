@@ -57,6 +57,16 @@ public class MlServiceClient {
                 .body(MlValidateResponse.class);
     }
 
+    /** Validation for upload preview and registration needs issues and metrics only. */
+    public MlValidateResponse validateRowsSummary(List<Map<String, String>> rows, Map<String, String> mappings) {
+        return restClient.post()
+                .uri("/ml/validate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("rows", rows, "mappings", mappings, "encounterRules", Map.of(), "summaryOnly", true))
+                .retrieve()
+                .body(MlValidateResponse.class);
+    }
+
     public MlPredictBatchResponse predictBatch(
             List<Map<String, Object>> rows,
             int highThreshold,

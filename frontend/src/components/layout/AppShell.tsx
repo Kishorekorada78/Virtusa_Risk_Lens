@@ -100,13 +100,13 @@ export function AppShell() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="shrink-0 lg:px-6 lg:pt-3">
-          <header className="nav-glass mx-auto flex h-16 max-w-[1232px] items-center gap-2 border-b border-border px-3 sm:px-4 lg:rounded-card lg:border lg:shadow-card">
+        <div className="shrink-0 lg:px-6 lg:pt-2">
+          <header className="nav-glass workspace-topbar mx-auto flex h-14 max-w-[1280px] items-center gap-1.5 border-b border-border px-3 sm:px-4 lg:rounded-card lg:border lg:shadow-card">
             <button
               type="button"
               aria-label="Open navigation"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden />
             </button>
@@ -116,7 +116,7 @@ export function AppShell() {
                 aria-label={SIDEBAR_TOGGLE_LABEL[sidebarMode]}
                 aria-expanded={sidebarMode !== 'hidden'}
                 onClick={() => updateSidebarMode(NEXT_SIDEBAR_MODE[sidebarMode])}
-                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-foreground lg:inline-flex"
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-foreground lg:inline-flex"
               >
                 <ToggleIcon className="h-5 w-5" aria-hidden />
               </button>
@@ -127,7 +127,7 @@ export function AppShell() {
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open command palette"
-                className="hidden h-10 items-center gap-2.5 rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-muted transition-colors hover:border-primary/50 hover:text-foreground md:inline-flex dark:bg-surface-2/60 dark:hover:border-accent/50"
+                className="workspace-search hidden h-9 items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm font-medium text-muted transition-colors hover:text-foreground md:inline-flex dark:bg-surface-2/60"
               >
                 <Search className="h-4 w-4" aria-hidden />
                 <span>Search</span>
@@ -139,12 +139,12 @@ export function AppShell() {
                 type="button"
                 aria-label="Open command palette"
                 onClick={() => setPaletteOpen(true)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground md:hidden"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground md:hidden"
               >
                 <Search className="h-5 w-5" aria-hidden />
               </button>
               <TopBarNotifications />
-              <ThemeToggle />
+              <ThemeToggle compact />
               <ProfileMenu />
             </div>
           </header>

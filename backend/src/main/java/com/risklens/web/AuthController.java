@@ -8,6 +8,7 @@ import com.risklens.dto.ApiDtos.RegisterRequest;
 import com.risklens.repo.OrganizationRepository;
 import com.risklens.repo.UserRepository;
 import com.risklens.service.CurrentUserService;
+import com.risklens.service.InvitationService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,19 +51,25 @@ public class AuthController {
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUserService;
+    private final InvitationService invitationService;
+    private final JdbcTemplate jdbcTemplate;
 
     public AuthController(
             AuthenticationManager authenticationManager,
             UserRepository userRepository,
             OrganizationRepository organizationRepository,
             PasswordEncoder passwordEncoder,
-            CurrentUserService currentUserService
+            CurrentUserService currentUserService,
+            InvitationService invitationService,
+            JdbcTemplate jdbcTemplate
     ) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.organizationRepository = organizationRepository;
         this.passwordEncoder = passwordEncoder;
         this.currentUserService = currentUserService;
+        this.invitationService = invitationService;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @GetMapping("/csrf")
@@ -121,18 +129,38 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
         }
 
-        String orgName = req.organisation().trim();
-        String slug = toSlug(orgName);
-        OrganizationEntity org = organizationRepository.findBySlug(slug)
-                .orElseGet(() -> {
-                    OrganizationEntity created = new OrganizationEntity();
-                    created.setId(UUID.randomUUID());
-                    created.setName(orgName);
-                    created.setSlug(slug);
-                    created.setWeeklyCapacity(12);
-                    created.setCreatedAt(Instant.now());
-                    return organizationRepository.save(created);
-                });
+        String organizationName = req.organisation().trim();
+        String organizationSlug = toSlug(organizationName);
+        OrganizationEntity org = organizationRepository.findBySlug(organizationSlug).orElse(null);
+        if ("data_engineer".equals(requestedRole)) {
+            if (org == null) {
+                org = new OrganizationEntity();
+                org.setId(UUID.randomUUID());
+                org.setName(organizationName);
+                org.setSlug(organizationSlug);
+                org.setCreatedAt(Instant.now());
+                org = organizationRepository.save(org);
+            } else if (!org.getName().equalsIgnoreCase(organizationName)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "An organization with a similar name already exists. Contact its administrator.");
+            }
+            if (userRepository.existsByOrganizationIdAndRole(org.getId(), "data_engineer")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This organization already has a Data Engineer. Ask them to approve your access request.");
+            }
+        } else {
+            if (org == null || !org.getName().equalsIgnoreCase(organizationName)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This organization is not registered yet. Ask its Data Engineer to create the organization first.");
+            }
+            Integer pending = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM care_manager_access_requests WHERE lower(email) = ? AND status = 'pending'", Integer.class, normalizedEmail);
+            if (pending != null && pending > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "An access request for this email is already pending.");
+            }
+            jdbcTemplate.update("""
+                    INSERT INTO care_manager_access_requests (id, organization_id, full_name, email, password_hash)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, UUID.randomUUID(), org.getId(), req.fullName().trim(), normalizedEmail, passwordEncoder.encode(req.password()));
+            return ResponseEntity.status(HttpStatus.ACCEPTED)
+                    .body(new AuthUserDto(req.fullName().trim(), normalizedEmail, "care_manager", organizationName));
+        }
 
         UserEntity user = new UserEntity();
         user.setId(UUID.randomUUID());

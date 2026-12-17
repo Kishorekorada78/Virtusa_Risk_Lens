@@ -33,11 +33,11 @@ import { EASE, inView } from '@/lib/motion'
 import type { AuditAction } from '@/types/domain'
 
 const ACTION_META: Record<AuditAction, { label: string; icon: LucideIcon }> = {
-  dataset: { label: 'Dataset', icon: Database },
-  mapping: { label: 'Mapping', icon: FileCheck2 },
-  worklist: { label: 'Worklist', icon: ClipboardList },
-  outreach: { label: 'Outreach', icon: ClipboardList },
-  model: { label: 'Model', icon: BarChart3 },
+  dataset: { label: 'Data file', icon: Database },
+  mapping: { label: 'Column matches', icon: FileCheck2 },
+  worklist: { label: 'Patient review list', icon: ClipboardList },
+  outreach: { label: 'Follow-up plan', icon: ClipboardList },
+  model: { label: 'Scoring method', icon: BarChart3 },
 }
 
 type DateRangeFilter = 'all' | '7d' | '30d'
@@ -88,12 +88,12 @@ export function AuditPage() {
   return (
     <PageTransition>
       <PageHeader
-        title="Audit log"
-        description="Every material action on datasets, mappings, and the worklist."
+        title="Activity history"
+        description="A record of important file, column-match, score, and follow-up changes."
         actions={
           <Button variant="secondary" onClick={exportCsv} disabled={!data?.length}>
             <Download className="h-4 w-4" aria-hidden />
-            Export CSV
+            Download activity list
           </Button>
         }
       />
@@ -105,7 +105,7 @@ export function AuditPage() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input
               id="audit-search"
-              placeholder="Name, action or dataset"
+              placeholder="Name, change, or file"
               className="w-56 pl-9"
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -113,23 +113,23 @@ export function AuditPage() {
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="audit-filter">Action</Label>
+          <Label htmlFor="audit-filter">Change type</Label>
           <Select value={action} onValueChange={(v) => setAction(v as AuditAction | 'all')}>
             <SelectTrigger id="audit-filter" className="w-40" aria-label="Filter audit entries by action type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All actions</SelectItem>
-              <SelectItem value="dataset">Dataset</SelectItem>
-              <SelectItem value="mapping">Mapping</SelectItem>
-              <SelectItem value="worklist">Worklist</SelectItem>
-              <SelectItem value="outreach">Outreach</SelectItem>
-              <SelectItem value="model">Model</SelectItem>
+              <SelectItem value="dataset">Data file</SelectItem>
+              <SelectItem value="mapping">Column matches</SelectItem>
+              <SelectItem value="worklist">Patient review list</SelectItem>
+              <SelectItem value="outreach">Follow-up plan</SelectItem>
+              <SelectItem value="model">Scoring method</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="audit-range">Date range</Label>
+          <Label htmlFor="audit-range">When</Label>
           <Select value={dateRange} onValueChange={(v) => setDateRange(v as DateRangeFilter)}>
             <SelectTrigger id="audit-range" className="w-40" aria-label="Filter audit entries by date range">
               <SelectValue />
@@ -143,13 +143,13 @@ export function AuditPage() {
         </div>
         <div className="ml-auto inline-flex items-center gap-2 rounded-control border border-border bg-surface px-3 py-2 text-xs font-medium text-muted">
           <Info className="h-4 w-4 shrink-0 text-accent" aria-hidden />
-          Entries cannot be edited; the log is append-only.
+          Past activity is saved and cannot be changed.
         </div>
       </div>
 
       {isError ? (
         <ErrorState
-          title="Could not load audit log"
+          title="Could not load activity history"
           error={error}
           onRetry={() => void refetch()}
           isRetrying={isFetching}

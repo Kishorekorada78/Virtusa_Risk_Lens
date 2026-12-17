@@ -1,0 +1,266 @@
+/* Workspace-only appearance. Public gateway and authentication screens retain their styles. */
+:root[data-workspace-finish] .workspace-shell {
+  --ws-base: var(--workspace-light-base);
+  --ws-glow: var(--workspace-light-glow);
+  --ws-edge: var(--workspace-light-edge);
+  --ws-panel: var(--workspace-light-panel);
+  --ws-chrome: var(--workspace-light-chrome);
+  --ws-alpha: 78%;
+  --ws-chrome-alpha: 82%;
+  --ws-blur: 16px;
+  --ws-saturation: 145%;
+  --ws-border: color-mix(in srgb, var(--ws-panel) 76%, #738294);
+  --ws-highlight: linear-gradient(145deg, rgb(255 255 255 / 0.35), transparent 48%);
+  --ws-shadow: 0 2px 5px rgb(25 45 65 / 0.04), 0 12px 30px rgb(25 45 65 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.55);
+  min-height: 100dvh;
+  background-color: var(--ws-base);
+  background-image: radial-gradient(ellipse at 82% 20%, var(--ws-glow), transparent 68%),
+    radial-gradient(ellipse at 10% 95%, var(--ws-edge), transparent 66%),
+    linear-gradient(135deg, var(--ws-base), var(--ws-edge));
+}
+
+:root.dark[data-workspace-finish] .workspace-shell {
+  --ws-base: var(--workspace-dark-base);
+  --ws-glow: var(--workspace-dark-glow);
+  --ws-edge: var(--workspace-dark-edge);
+  --ws-panel: var(--workspace-dark-panel);
+  --ws-chrome: var(--workspace-dark-chrome);
+  --ws-border: color-mix(in srgb, var(--ws-panel) 86%, #dbe8f6);
+  --ws-highlight: linear-gradient(145deg, rgb(255 255 255 / 0.06), transparent 48%);
+  --ws-shadow: 0 2px 5px rgb(0 0 0 / 0.12), 0 14px 32px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+:root[data-workspace-finish='clear'] .workspace-shell {
+  --ws-alpha: 62%;
+  --ws-chrome-alpha: 72%;
+  --ws-blur: 8px;
+  --ws-saturation: 135%;
+}
+
+:root[data-workspace-finish='opaque'] .workspace-shell {
+  --ws-alpha: 100%;
+  --ws-chrome-alpha: 100%;
+  --ws-blur: 0px;
+  --ws-saturation: 100%;
+  --ws-highlight: none;
+  --ws-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+
+:root[data-workspace-finish='frosted'] .workspace-shell {
+  --ws-alpha: 68%;
+  --ws-chrome-alpha: 76%;
+  --ws-blur: 28px;
+  --ws-saturation: 115%;
+  --ws-highlight: linear-gradient(145deg, rgb(255 255 255 / 0.16), transparent 65%);
+}
+
+:root[data-workspace-finish='satin'] .workspace-shell {
+  --ws-alpha: 94%;
+  --ws-chrome-alpha: 96%;
+  --ws-blur: 12px;
+  --ws-saturation: 105%;
+  --ws-highlight: linear-gradient(135deg, rgb(255 255 255 / 0.09), transparent 70%);
+}
+
+:root[data-workspace-finish='matte'] .workspace-shell {
+  --ws-alpha: 100%;
+  --ws-chrome-alpha: 100%;
+  --ws-blur: 0px;
+  --ws-highlight: none;
+  --ws-shadow: 0 2px 8px rgb(0 0 0 / 0.09);
+}
+
+:root[data-workspace-finish='layered'] .workspace-shell {
+  --ws-alpha: 88%;
+  --ws-chrome-alpha: 94%;
+  --ws-blur: 18px;
+  --ws-highlight: linear-gradient(160deg, rgb(255 255 255 / 0.13), transparent 60%);
+  --ws-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 18px 38px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+:root[data-workspace-finish='contrast'] .workspace-shell {
+  --ws-alpha: 100%;
+  --ws-chrome-alpha: 100%;
+  --ws-blur: 0px;
+  --ws-highlight: none;
+  --ws-border: #64748b;
+  --ws-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+}
+
+:root.dark[data-workspace-finish='contrast'] .workspace-shell {
+  --ws-border: #8294aa;
+  --ws-panel: color-mix(in srgb, var(--workspace-dark-panel) 75%, #080b10);
+  --ws-chrome: color-mix(in srgb, var(--workspace-dark-chrome) 75%, #080b10);
+  --muted: 215 20% 76%;
+  --muted-strong: 210 25% 88%;
+}
+
+:root[data-workspace-finish] .workspace-shell :is(.card-surface, .card-panel, .workspace-surface, .nav-glass) {
+  border-color: var(--ws-border);
+  border-radius: 20px;
+  background-color: var(--ws-panel);
+  background-color: color-mix(in srgb, var(--ws-panel) var(--ws-alpha), transparent);
+  background-image: var(--ws-highlight);
+  box-shadow: var(--ws-shadow);
+  -webkit-backdrop-filter: blur(var(--ws-blur)) saturate(var(--ws-saturation));
+  backdrop-filter: blur(var(--ws-blur)) saturate(var(--ws-saturation));
+}
+
+:root[data-workspace-finish] .workspace-shell .nav-glass {
+  background-color: var(--ws-chrome);
+  background-color: color-mix(in srgb, var(--ws-chrome) var(--ws-chrome-alpha), transparent);
+}
+
+:root[data-workspace-finish] .workspace-shell :is(.card-surface, .card-panel, .workspace-surface):hover {
+  border-color: color-mix(in srgb, var(--ws-border) 90%, hsl(var(--accent)));
+}
+
+.workspace-theme-preview, .workspace-finish-sample {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 85% 20%, var(--workspace-light-glow), transparent 70%), var(--workspace-light-base);
+}
+.dark :is(.workspace-theme-preview, .workspace-finish-sample) {
+  background: radial-gradient(ellipse at 85% 20%, var(--workspace-dark-glow), transparent 70%), var(--workspace-dark-base);
+}
+.workspace-theme-preview { height: 118px; padding: 12px; border: 1px solid hsl(var(--border)); }
+.workspace-preview-chrome { height: 15px; border-radius: 6px; }
+.workspace-preview-panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 70px; margin-top: 9px; }
+.workspace-preview-panels span, .workspace-preview-chrome, .workspace-finish-sample span {
+  border: 1px solid rgb(150 170 190 / 0.45);
+  background: color-mix(in srgb, var(--workspace-light-panel) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  border-radius: 6px;
+  backdrop-filter: blur(16px);
+}
+.dark :is(.workspace-preview-panels span, .workspace-preview-chrome, .workspace-finish-sample span) {
+  background: color-mix(in srgb, var(--workspace-dark-panel) 78%, transparent);
+}
+.workspace-finish-sample { display: block; height: 48px; }
+.workspace-finish-sample span { position: absolute; inset: 9px 16px; }
+:is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='opaque'] :is(span, .workspace-preview-chrome) {
+  background: var(--workspace-light-panel); backdrop-filter: none; box-shadow: none;
+}
+.dark :is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='opaque'] :is(span, .workspace-preview-chrome) {
+  background: var(--workspace-dark-panel);
+}
+:is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='frosted'] :is(span, .workspace-preview-chrome) {
+  backdrop-filter: blur(28px); opacity: 0.75;
+}
+:is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='clear'] :is(span, .workspace-preview-chrome) {
+  opacity: 0.55; backdrop-filter: blur(8px);
+}
+:is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='satin'] :is(span, .workspace-preview-chrome) {
+  opacity: 0.95; backdrop-filter: blur(12px);
+}
+:is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='matte'] :is(span, .workspace-preview-chrome) {
+  backdrop-filter: none; box-shadow: none; opacity: 1;
+}
+:is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='layered'] :is(span, .workspace-preview-chrome) {
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+:is(.workspace-theme-preview, .workspace-finish-sample)[data-finish='contrast'] :is(span, .workspace-preview-chrome) {
+  border: 2px solid #8294aa; backdrop-filter: none; opacity: 1;
+}
+.workspace-palette-swatch {
+  display: flex; width: 44px; height: 44px; align-items: center; justify-content: center;
+  border-radius: 50%; border: 1px solid rgb(130 150 170 / 0.5); color: white;
+  text-shadow: 0 1px 3px #000; box-shadow: 0 2px 5px rgb(0 0 0 / 0.15);
+}
+
+/* Quiet, layered edges keep surfaces legible without prominent outlines. */
+:root[data-workspace-finish] .workspace-shell {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.012em;
+}
+.workspace-shell :is(h1, h2, h3, h4, .font-heading) {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', sans-serif;
+  letter-spacing: -0.035em;
+}
+.workspace-shell :is(.card-surface, .card-panel, .workspace-surface, .nav-glass) {
+  transition: border-color 180ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+.workspace-shell .workspace-topbar {
+  padding-inline: 12px;
+  border-radius: 18px;
+}
+.workspace-shell .workspace-sidebar {
+  border-radius: 24px;
+}
+.workspace-shell .workspace-search {
+  border-color: hsl(var(--foreground) / 0.09);
+  background: hsl(var(--foreground) / 0.035);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+.workspace-shell .workspace-search:hover {
+  border-color: hsl(var(--accent) / 0.30);
+  background: hsl(var(--foreground) / 0.06);
+}
+.workspace-search kbd {
+  border-color: hsl(var(--foreground) / 0.08);
+  background: hsl(var(--foreground) / 0.045);
+}
+.workspace-shell .workspace-nav-selection {
+  background: linear-gradient(120deg, hsl(var(--accent) / 0.19), hsl(var(--accent) / 0.08));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 8px rgb(0 0 0 / 0.06);
+}
+.workspace-nav-item {
+  transition: color 180ms ease, background-color 180ms ease, transform 200ms ease;
+}
+.workspace-nav-item:hover { transform: translateX(2px); }
+.workspace-topbar button, .workspace-sidebar button {
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.workspace-topbar button:hover, .workspace-sidebar button:hover { transform: translateY(-1px); }
+.workspace-topbar .workspace-account-trigger {
+  background: hsl(var(--foreground) / 0.035);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+.profile-cover {
+  height: 112px;
+  background: radial-gradient(ellipse at 75% 10%, hsl(var(--accent) / 0.30), transparent 65%),
+    linear-gradient(120deg, hsl(var(--accent) / 0.12), hsl(var(--primary-brand) / 0.14));
+  border-bottom: 1px solid hsl(var(--foreground) / 0.06);
+}
+.profile-avatar {
+  margin-top: -30px;
+  border: 3px solid var(--ws-panel, hsl(var(--surface)));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+}
+.profile-session, .profile-detail-icon {
+  background: hsl(var(--primary-brand) / 0.11);
+  color: hsl(var(--primary-brand));
+}
+.profile-detail {
+  background: hsl(var(--foreground) / 0.035);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.profile-detail-icon {
+  background: hsl(var(--accent) / 0.10);
+  color: hsl(var(--accent-strong));
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  .workspace-nav-item:hover, .workspace-topbar button:hover, .workspace-sidebar button:hover {
+    transform: none;
+  }
+}
+
+/* Carry the same restrained typography and edge treatment onto public pages. */
+:is(.gateway-page, .auth-page) :is(h1, h2, h3, h4, .font-heading) {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', sans-serif;
+  letter-spacing: -0.035em;
+}
+.gateway-page .gateway-glass,
+.gateway-page .gateway-nav-glass,
+.auth-page .auth-form-panel {
+  border-color: hsl(var(--foreground) / 0.12);
+}
+.dark :is(.gateway-page .gateway-glass, .gateway-page .gateway-nav-glass, .auth-page .auth-form-panel) {
+  border-color: hsl(0 0% 100% / 0.13);
+}

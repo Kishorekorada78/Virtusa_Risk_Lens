@@ -214,39 +214,39 @@ public class WorklistService {
 
         long outreachCount = memberIds.isEmpty()
                 ? 0
-                : interventionRepository.countByOrganizationIdAndMemberIdIn(org.getId(), memberIds);
+                : interventionRepository.countAssignedMembers(org.getId(), memberIds);
 
         List<StatCardDto> stats = List.of(
                 new StatCardDto(
                         "st-high",
-                        "High-tier members",
+                        "High-score records",
                         highCount,
                         null,
-                        highUnreviewedCount + " awaiting review",
+                        highUnreviewedCount + " waiting for review",
                         List.of(0.0, Math.max(0.0, highCount * 0.6), (double) highCount)
                 ),
                 new StatCardDto(
                         "st-scored",
-                        "Scored cohort",
+                        "Records with scores",
                         predictions.size(),
                         null,
-                        latestRun != null ? latestRun.getQuarantinedCount() + " quarantined" : "No scoring run yet",
+                        latestRun != null ? latestRun.getQuarantinedCount() + " records need correction" : "No score calculation yet",
                         List.of(0.0, Math.max(0.0, predictions.size() * 0.7), (double) predictions.size())
                 ),
                 new StatCardDto(
                         "st-reviewed",
-                        "Reviewed",
+                        "Records checked",
                         reviewedCount,
                         null,
-                        predictions.isEmpty() ? "0% of cohort" : Math.round((reviewedCount * 100.0) / predictions.size()) + "% reviewed",
+                        predictions.isEmpty() ? "No records to check" : Math.round((reviewedCount * 100.0) / predictions.size()) + "% checked",
                         List.of(0.0, (double) reviewedCount)
                 ),
                 new StatCardDto(
                         "st-outreach",
-                        "Outreach assigned",
+                        "Follow-ups planned",
                         outreachCount,
                         null,
-                        "Active care plans",
+                        "Calls or visits planned",
                         List.of(0.0, (double) outreachCount)
                 )
         );
@@ -263,7 +263,7 @@ public class WorklistService {
                             m.getAgeBand(),
                             p.getTier(),
                             score,
-                            List.of(Math.max(0, score - 6), Math.max(0, score - 3), score),
+                            List.of(score),
                             reasonIds,
                             reasons,
                             m.getLastReviewedAt() != null ? m.getLastReviewedAt().toString() : null,
@@ -694,7 +694,7 @@ public class WorklistService {
         }
 
         List<MemberNoteEntity> notes = memberNoteRepository.findByMemberIdOrderByCreatedAtDesc(member.getId());
-        InterventionEntity outreach = interventionRepository.findFirstByMemberIdOrderByCreatedAtDesc(member.getId()).orElse(null);
+        InterventionEntity outreach = interventionRepository.findFirstByMemberIdAndStatusOrderByCreatedAtDesc(member.getId(), "assigned").orElse(null);
         return toMemberDetailDto(pred, notes, outreach, rank, cohortTotal);
     }
 
@@ -728,7 +728,7 @@ public class WorklistService {
                 m.getAgeBand(),
                 p.getTier(),
                 score,
-                List.of(Math.max(0, score - 6), Math.max(0, score - 3), score),
+                List.of(score),
                 reasonIds,
                 reasons,
                 m.getLastReviewedAt() != null ? m.getLastReviewedAt().toString() : null,
@@ -750,7 +750,7 @@ public class WorklistService {
         if (memberIds.isEmpty()) return Map.of();
         Map<UUID, InterventionEntity> map = new HashMap<>();
         for (InterventionEntity item : interventionRepository.findByOrganizationIdAndMemberIdInOrderByCreatedAtDesc(orgId, memberIds)) {
-            map.putIfAbsent(item.getMember().getId(), item);
+            if ("assigned".equals(item.getStatus())) map.putIfAbsent(item.getMember().getId(), item);
         }
         return map;
     }

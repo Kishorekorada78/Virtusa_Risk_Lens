@@ -45,14 +45,14 @@ function ChartTooltip({ active, payload, label, colors }: any) {
 function CaughtChart({ caughtCurve, pilotN }: { caughtCurve: EvidencePoint[]; pilotN: number }) {
   const colors = useChartColors()
   if (caughtCurve.length === 0) {
-    return <p className="py-12 text-center text-sm text-muted">No events-caught curve data available.</p>
+    return <p className="py-12 text-center text-sm text-muted">No model-test comparison is available.</p>
   }
 
   return (
     <div
       className="h-72 w-full"
       role="img"
-      aria-label="Line chart: events caught by model versus baseline as members worked increases; model line solid, baseline dashed, marker at pilot cohort N."
+      aria-label="Line chart comparing the sample model with a usual random choice as more patient records are reviewed."
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={caughtCurve} margin={{ top: 10, right: 16, bottom: 4, left: 10 }}>
@@ -69,7 +69,7 @@ function CaughtChart({ caughtCurve, pilotN }: { caughtCurve: EvidencePoint[]; pi
             axisLine={false}
             tickLine={false}
             label={{
-              value: 'Events caught (12-mo)',
+              value: 'Hospital returns found (12 months)',
               angle: -90,
               position: 'insideLeft',
               offset: 0,
@@ -85,7 +85,7 @@ function CaughtChart({ caughtCurve, pilotN }: { caughtCurve: EvidencePoint[]; pi
             x={pilotN}
             stroke={colors.muted}
             strokeDasharray="4 4"
-            label={{ value: 'Pilot cohort N', position: 'insideTopRight', fill: colors.muted, fontSize: 11 }}
+            label={{ value: 'Test group size', position: 'insideTopRight', fill: colors.muted, fontSize: 11 }}
           />
           <Line
             type="monotone"
@@ -99,7 +99,7 @@ function CaughtChart({ caughtCurve, pilotN }: { caughtCurve: EvidencePoint[]; pi
           <Line
             type="monotone"
             dataKey="baseline"
-            name="Random baseline"
+            name="Usual random choice"
             stroke={colors.muted}
             strokeWidth={2}
             strokeDasharray="6 5"
@@ -114,14 +114,14 @@ function CaughtChart({ caughtCurve, pilotN }: { caughtCurve: EvidencePoint[]; pi
 function CalibrationChart({ calibration }: { calibration: CalibrationPoint[] }) {
   const colors = useChartColors()
   if (calibration.length === 0) {
-    return <p className="py-12 text-center text-sm text-muted">No calibration data available.</p>
+    return <p className="py-12 text-center text-sm text-muted">No score-accuracy check is available.</p>
   }
 
   return (
     <div
       className="h-72 w-full"
       role="img"
-      aria-label="Bar chart: predicted versus observed admissions per 100 members, by risk fifth."
+      aria-label="Bar chart comparing estimated and observed hospital returns for each score group."
     >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={calibration} margin={{ top: 10, right: 16, bottom: 4, left: 10 }} barGap={6}>
@@ -137,7 +137,7 @@ function CalibrationChart({ calibration }: { calibration: CalibrationPoint[] }) 
             axisLine={false}
             tickLine={false}
             label={{
-              value: 'per 100 members',
+              value: 'Returns per 100 records',
               angle: -90,
               position: 'insideLeft',
               offset: 0,
@@ -165,8 +165,8 @@ export function EvidencePage() {
     return (
       <PageTransition>
         <PageHeader
-          title="Evidence report"
-          description="Held-out validation metrics, calibration by fifths, and top-cohort capture."
+          title="Model test report"
+          description="See how the sample model performed on separate test records and where its scores may be off."
         />
         <ErrorState
           title="Could not load evidence report"
@@ -184,14 +184,14 @@ export function EvidencePage() {
   return (
     <PageTransition>
       <PageHeader
-        title="Evidence report"
-        description="Held-out validation metrics, calibration by fifths, and top-cohort capture."
+        title="Model test report"
+        description="Results for the general sample model. Disease-group research scores are shown in Research score review."
         dataSource={dataSource}
         actions={
           provenance && (
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="neutral">{provenance.modelVersion}</Badge>
-              <Badge variant="soft">Horizon: {provenance.predictionHorizon}</Badge>
+              <Badge variant="soft">Time covered: {provenance.predictionHorizon}</Badge>
               {provenance.scoredAt && (
                 <Badge variant="outline">Scored {formatDate(provenance.scoredAt)}</Badge>
               )}
@@ -203,10 +203,10 @@ export function EvidencePage() {
       <Tabs defaultValue="cohort">
         <TabsList aria-label="Evidence sections">
           <TabsTrigger value="cohort" indicatorId="evidence">
-            Events caught vs N
+            Cases found as records reviewed
           </TabsTrigger>
           <TabsTrigger value="calibration" indicatorId="evidence">
-            Calibration by fifths
+            Score accuracy check
           </TabsTrigger>
         </TabsList>
 
@@ -223,19 +223,19 @@ export function EvidencePage() {
         <TabsContent value="cohort">
           {data && data.caughtCurve.length === 0 && data.calibration.length === 0 ? (
             <EmptyState
-              title="No evaluation metrics yet"
-              description="Evaluation charts will appear here after the backend publishes pilot cohort metrics."
+              title="No model test results yet"
+              description="Charts will appear after test results are added for a sample patient group."
             />
           ) : (
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="card-surface p-6 lg:col-span-7">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-heading text-base font-semibold">
-                    Events caught as capacity grows
+                    Cases found as more records are reviewed
                   </h2>
                   <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted-strong dark:text-muted">
                     <span aria-hidden className="h-3 w-5 rounded-sm border-t-2 border-dashed border-muted" />
-                    dashed = baseline
+                    dashed = usual method
                   </span>
                 </div>
                 {data ? (
@@ -246,7 +246,7 @@ export function EvidencePage() {
               </div>
 
               <div className="card-surface p-6 lg:col-span-5">
-                <h2 className="font-heading text-base font-semibold">Calibration</h2>
+                <h2 className="font-heading text-base font-semibold">Do scores match what happened?</h2>
                 <p className="mt-1 text-xs text-muted">
                   Predicted risk against what actually happened. Closer is better.
                 </p>
@@ -281,10 +281,10 @@ export function EvidencePage() {
           <div className="card-surface p-6">
             <div className="mb-4">
               <h2 className="font-heading text-base font-semibold">
-                Calibration by risk fifth
+                Score check by risk group
               </h2>
               <p className="mt-1 text-xs text-muted">
-                Predicted vs observed admissions per 100 members in each fifth of predicted risk.
+                For each score group, compare estimated hospital returns with the returns recorded later.
               </p>
             </div>
             {data ? (

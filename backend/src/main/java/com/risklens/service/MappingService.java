@@ -322,7 +322,7 @@ public class MappingService {
         dataset.setMissingCellPct(validation.quality().missingCellPct());
         dataset.setDuplicateMemberIds(validation.quality().duplicateMemberIds());
         dataset.setInvalidDates(validation.quality().invalidDates());
-        datasetService.persistValidationIssues(dataset, validation.issues(), rawRows);
+        datasetService.persistValidationIssues(dataset, validation.issues());
 
         ModelVersionEntity modelVersion = ensureModelVersion();
 

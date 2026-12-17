@@ -26,6 +26,7 @@ import { ErrorState, getErrorMessage } from '@/components/common/QueryState'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PipelineCard } from '@/components/home/PipelineCard'
 import { EASE, inView } from '@/lib/motion'
+import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 import { cn } from '@/lib/utils'
 import type { HomeStats, ModelComparisonSummary } from '@/types/domain'
 
@@ -43,10 +44,10 @@ function CapacityCard({
       <div>
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-accent" aria-hidden />
-          <h2 className="font-heading text-base font-semibold">Outreach capacity</h2>
+          <h2 className="font-heading text-base font-semibold">Weekly follow-up capacity</h2>
         </div>
         <p className="mt-1 text-xs text-muted">
-          Weekly visits one care manager can commit{showSample ? ' (sample)' : ''}
+          Number of follow-up visits one care manager can plan each week{showSample ? ' (sample)' : ''}
         </p>
       </div>
       <div className="mt-5 flex items-end justify-between gap-4">
@@ -57,7 +58,7 @@ function CapacityCard({
               onError: (err) => toast.error(getErrorMessage(err, 'Could not update capacity.')),
             })
           }
-          label="Weekly outreach capacity"
+          label="Follow-up visits per week"
         />
         <div aria-hidden className="hidden items-end gap-1.5 sm:flex">
           {['h-4', 'h-7', 'h-10', 'h-14'].map((h, i) => (
@@ -69,7 +70,7 @@ function CapacityCard({
         <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
         <span>
           At <strong className="tabular-nums text-foreground">{capacity.value} {capacity.unit}</strong>, the current
-          high-tier list (<span className="tabular-nums">{capacity.due}</span> due) clears in about{' '}
+          high-risk list (<span className="tabular-nums">{capacity.due}</span> records due) can be reviewed in about{' '}
           <strong className="tabular-nums text-primary-hover dark:text-primary">
             {weeks} week{weeks > 1 ? 's' : ''}
           </strong>
@@ -86,19 +87,19 @@ function WorklistPreview({ data }: { data: HomeStats }) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ClipboardList className="h-4 w-4 text-accent" aria-hidden />
-          <h2 className="font-heading text-base font-semibold">Worklist preview</h2>
+          <h2 className="font-heading text-base font-semibold">Patient review list preview</h2>
         </div>
         <Link
           to="/worklist"
           className="group inline-flex items-center gap-1.5 text-sm font-semibold text-accent-strong dark:text-accent"
         >
-          View worklist
+          View patient review list
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
         </Link>
       </div>
       <div className="mt-4 flex flex-col gap-2.5">
         {data.worklistPreview.length === 0 ? (
-          <p className="py-6 text-sm text-muted">No scored members in the worklist yet.</p>
+          <p className="py-6 text-sm text-muted">No scored records are ready for review yet.</p>
         ) : (
           data.worklistPreview.map((m) => (
             <MemberRow
@@ -125,17 +126,17 @@ function WhyThisMember({ focusMemberId, showSample }: { focusMemberId: string; s
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-gold-soft text-gold-text dark:text-gold">
               <Star className="h-3.5 w-3.5" aria-hidden />
             </span>
-            <h2 className="font-heading text-base font-semibold">Why this member</h2>
+            <h2 className="font-heading text-base font-semibold">Why this record is shown</h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            No members are ready for follow-up yet. After health information is reviewed, the person with the greatest need for care will appear here.
+            No records are ready for follow-up yet. After the health details are checked, the record with the highest sample score appears here.
           </p>
         </div>
         <Link
           to="/worklist"
           className="group mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-strong dark:text-accent"
         >
-          Open worklist
+          Open patient review list
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
         </Link>
       </div>
@@ -164,17 +165,17 @@ function WhyThisMember({ focusMemberId, showSample }: { focusMemberId: string; s
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-gold-soft text-gold-text dark:text-gold">
             <Star className="h-3.5 w-3.5" aria-hidden />
           </span>
-          <h2 className="font-heading text-base font-semibold">Why this member</h2>
+          <h2 className="font-heading text-base font-semibold">Why this record is shown</h2>
         </div>
         <TierChip tier={member.tier} />
       </div>
       <p className="mt-1 text-xs text-muted">
-        Highest score today: <strong className="text-foreground">{member.id}</strong>
+        Highest sample score today: <strong className="text-foreground">{member.id}</strong>
       </p>
       {topReason && (
         <div className="mt-3 flex items-start gap-2.5 rounded-control border border-border bg-surface-2/50 p-3 text-xs leading-relaxed text-muted-strong dark:bg-surface-2/40 dark:text-muted">
           <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-          <span>{topReason.detail}</span>
+          <span>{clinicalReasonLabel(topReason.detail)}</span>
         </div>
       )}
       <div className="mt-4">
@@ -185,7 +186,7 @@ function WhyThisMember({ focusMemberId, showSample }: { focusMemberId: string; s
           to={`/member/${member.id}`}
           className={cn(buttonVariants({ size: 'sm' }), 'flex-1')}
         >
-          Assign outreach
+          Plan a follow-up
         </Link>
         <Button
           type="button"
@@ -207,7 +208,7 @@ function WhyThisMember({ focusMemberId, showSample }: { focusMemberId: string; s
         to={`/member/${member.id}`}
         className="group mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-strong dark:text-accent"
       >
-        Open full reasons
+        See all score reasons
         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
       </Link>
     </div>
@@ -222,7 +223,7 @@ function MiniComparisonCard({ comparison }: { comparison?: ModelComparisonSummar
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-4 w-4 text-accent" aria-hidden />
-          <h2 className="font-heading text-base font-semibold">Model vs baseline</h2>
+          <h2 className="font-heading text-base font-semibold">Sample model vs usual method</h2>
         </div>
         <Link to="/evidence" className="text-xs font-semibold text-accent-strong dark:text-accent">
           Details
@@ -242,7 +243,7 @@ function MiniComparisonCard({ comparison }: { comparison?: ModelComparisonSummar
           >
             {[
               { label: 'Model', value: comparison.modelPct, cls: 'bg-accent' },
-              { label: 'Baseline', value: comparison.baselinePct, cls: 'bg-muted/45' },
+              { label: 'Usual method', value: comparison.baselinePct, cls: 'bg-muted/45' },
             ].map((bar, i) => (
               <div key={bar.label} className="flex flex-1 flex-col items-center gap-2">
                 <span className="text-sm font-bold tabular-nums text-foreground">{bar.value}%</span>
@@ -337,17 +338,21 @@ export function HomePage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             {showSample
-              ? 'Sample clinical information. This is a demonstration of the care workspace.'
-              : `Priority follow-up list and care review summary${user?.org ? ` for ${user.org}` : ' for your care team'}.`}
+              ? 'Sample health records. This page demonstrates the care-team workspace.'
+              : `Sample-model demonstration${user?.org ? ` for ${user.org}` : ''}. Use disease score research to review disease-group estimates.`}
           </p>
         </div>
         {data.modelProvenance && (
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="neutral">Clinical risk review</Badge>
-            <Badge variant="soft">Follow-up period: {data.modelProvenance.predictionHorizon}</Badge>
+            <Badge variant="neutral">Sample model</Badge>
+            <Badge variant="soft">Time covered: {data.modelProvenance.predictionHorizon}</Badge>
           </div>
         )}
       </header>
+
+      <Link to="/disease-risk" className="inline-flex w-fit items-center gap-2 font-semibold text-accent">
+        Open disease score research <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Reveal className="lg:col-span-8">

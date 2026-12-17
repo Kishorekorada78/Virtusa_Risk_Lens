@@ -2,12 +2,17 @@ import { NavLink } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   BarChart3,
+  Activity,
+  FlaskConical,
+  CalendarDays,
+  Gauge,
   ClipboardCheck,
   ClipboardList,
   FileUp,
   Home,
   ScrollText,
   Users,
+  UserRoundCheck,
   type LucideIcon,
 } from 'lucide-react'
 import { Tip } from '@/components/ui/tooltip'
@@ -35,27 +40,32 @@ export function navGroupsFor(role: Role): NavGroup[] {
       label: 'Data',
       items: [
         { to: '/upload', label: 'Upload data', icon: FileUp },
-        { to: '/mapping', label: 'Mapping approval', icon: ClipboardCheck },
+        { to: '/mapping', label: 'Match and approve columns', icon: ClipboardCheck },
+        { to: '/monitoring', label: 'Data and score checks', icon: Gauge },
+        { to: '/access-requests', label: 'Staff access requests', icon: UserRoundCheck },
       ],
     },
     {
       label: 'Review',
       items: [
-        { to: '/worklist', label: 'Worklist', icon: ClipboardList, end: true },
-        { to: '/members', label: 'Member reasons', icon: Users, end: true },
+        { to: '/disease-risk', label: 'Disease score research', icon: Activity },
+        { to: '/research-workflow', label: 'Research score review', icon: FlaskConical },
+        { to: '/worklist', label: 'Patient review list', icon: ClipboardList, end: true },
+        { to: '/follow-ups', label: 'Follow-up calls and visits', icon: CalendarDays },
+        { to: '/members', label: 'Score reasons', icon: Users, end: true },
       ],
     },
     {
       label: 'Insight',
       items: [
-        { to: '/evidence', label: 'Evidence report', icon: BarChart3 },
-        { to: '/audit', label: 'Audit log', icon: ScrollText },
+        { to: '/evidence', label: 'Model test report', icon: BarChart3 },
+        { to: '/audit', label: 'Activity history', icon: ScrollText },
       ],
     },
   ]
   const allowed: Record<Role, string[]> = {
-    care_manager: ['/home', '/worklist', '/members', '/evidence', '/audit'],
-    data_engineer: ['/upload', '/mapping', '/evidence', '/audit'],
+    care_manager: ['/home', '/disease-risk', '/research-workflow', '/worklist', '/follow-ups', '/members', '/evidence', '/audit'],
+    data_engineer: ['/upload', '/mapping', '/monitoring', '/access-requests', '/disease-risk', '/research-workflow', '/evidence', '/audit'],
   }
   const set = new Set(allowed[role])
   return groups
@@ -111,23 +121,26 @@ export function SidebarNav({
                   {({ isActive }) => (
                     <span
                       className={cn(
-                        'relative flex h-10 items-center rounded-control text-sm font-semibold transition-colors',
+                        'workspace-nav-item relative isolate flex h-10 items-center overflow-hidden rounded-control text-sm font-semibold transition-colors',
                         collapsed ? 'justify-center gap-0 px-0' : 'gap-3 px-3',
                         isActive
                           ? cn(
-                              'border border-accent/20 bg-accent-soft text-accent-strong dark:border-accent/35 dark:bg-accent-soft dark:text-white',
+                              'text-accent-strong dark:text-white',
                               !collapsed && 'pl-4',
                             )
                           : 'text-muted hover:bg-surface-2/80 hover:text-foreground',
                       )}
                     >
                       {isActive && (
-                        <motion.span
-                          aria-hidden
-                          layoutId={`${idPrefix}-side-indicator`}
-                          className="absolute left-1.5 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-accent"
-                          transition={{ duration: reduceMotion ? 0 : DUR.base, ease: EASE }}
-                        />
+                        <>
+                          <motion.span
+                            aria-hidden
+                            layoutId={`${idPrefix}-active-surface`}
+                            className="workspace-nav-selection absolute inset-0 -z-10 rounded-[inherit]"
+                            transition={{ duration: reduceMotion ? 0 : DUR.nav, ease: EASE }}
+                          />
+                          <span aria-hidden className="absolute left-1.5 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
+                        </>
                       )}
                       <item.icon
                         className={cn('h-4 w-4 shrink-0', isActive && 'text-accent-strong dark:text-accent')}

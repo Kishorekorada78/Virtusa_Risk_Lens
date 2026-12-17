@@ -17,14 +17,20 @@ export function Breadcrumb() {
     if (pathname !== rootPath) crumbs.push({ label: rootLabel, to: rootPath })
     if (pathname === '/home') crumbs.push({ label: 'Home' })
     else if (pathname.startsWith('/upload')) crumbs.push({ label: 'Upload data' })
-    else if (pathname.startsWith('/mapping')) crumbs.push({ label: 'Mapping approval' })
-    else if (pathname.startsWith('/worklist')) crumbs.push({ label: 'Worklist' })
-    else if (pathname.startsWith('/members')) crumbs.push({ label: 'Member reasons' })
-    else if (pathname.startsWith('/evidence')) crumbs.push({ label: 'Evidence report' })
-    else if (pathname.startsWith('/audit')) crumbs.push({ label: 'Audit log' })
+    else if (pathname.startsWith('/mapping')) crumbs.push({ label: 'Match and approve columns' })
+    else if (pathname.startsWith('/monitoring')) crumbs.push({ label: 'Data and score checks' })
+    else if (pathname.startsWith('/follow-ups')) crumbs.push({ label: 'Follow-up calls and visits' })
+    else if (pathname.startsWith('/disease-risk')) crumbs.push({ label: 'Disease score research' })
+    else if (pathname.startsWith('/profile')) crumbs.push({ label: 'Profile' })
+    else if (pathname.startsWith('/settings')) crumbs.push({ label: 'Settings' })
+    else if (pathname.startsWith('/research-workflow')) crumbs.push({ label: 'Research score review' })
+    else if (pathname.startsWith('/worklist')) crumbs.push({ label: 'Patient review list' })
+    else if (pathname.startsWith('/members')) crumbs.push({ label: 'Score reasons' })
+    else if (pathname.startsWith('/evidence')) crumbs.push({ label: 'Model test report' })
+    else if (pathname.startsWith('/audit')) crumbs.push({ label: 'Activity history' })
     else if (pathname.startsWith('/member/')) {
       const id = pathname.split('/')[2]
-      crumbs.push({ label: 'Member reasons', to: '/members' }, { label: `Member ${id}` })
+      crumbs.push({ label: 'Score reasons', to: '/members' }, { label: `Record ${id}` })
     } else crumbs.push({ label: pathname })
   }
 

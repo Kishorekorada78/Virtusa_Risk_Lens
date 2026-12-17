@@ -1,0 +1,29 @@
+{
+  "version": "uci-type1_diabetes-readmission-v1",
+  "source": "UCI Diabetes 130-US Hospitals (1999\u20132008)",
+  "outcome": "Recorded readmission in under 30 days after discharge",
+  "trainedAt": "2026-12-15T06:39:30.924843+00:00",
+  "trainEncounters": 2935,
+  "metrics": {
+    "validation": {
+      "encounters": 984,
+      "events": 131,
+      "rocAuc": 0.696,
+      "prAuc": 0.3365,
+      "brier": 0.1041
+    },
+    "test": {
+      "encounters": 972,
+      "events": 113,
+      "rocAuc": 0.662,
+      "prAuc": 0.222,
+      "brier": 0.0986
+    }
+  },
+  "limitations": [
+    "Historical US hospital encounters; patient-group split, no external validation.",
+    "Type 2 codes include unspecified diabetes type.",
+    "Hypertension cohort also has diabetes and may overlap diabetes cohorts.",
+    "Readmission capture is limited to the source data."
+  ]
+}

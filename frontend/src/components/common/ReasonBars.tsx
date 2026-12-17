@@ -3,6 +3,7 @@ import { Clock } from 'lucide-react'
 import { EASE, inView } from '@/lib/motion'
 import type { Reason } from '@/types/domain'
 import { cn } from '@/lib/utils'
+import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 
 /**
  * Reasons as animated bars labelled "raises" or "lowers".
@@ -33,7 +34,7 @@ export function ReasonBars({
           <div className="flex items-center justify-between gap-3">
             <span className={cn('flex items-center gap-2 font-medium text-foreground', compact ? 'text-xs' : 'text-sm')}>
               {compact && <Clock className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />}
-              {reason.label}
+              {clinicalReasonLabel(reason.label)}
             </span>
             <span
               className={cn(
@@ -43,13 +44,13 @@ export function ReasonBars({
                   : 'bg-surface-2 text-muted-strong dark:text-muted',
               )}
             >
-              {reason.direction === 'raises' ? 'Raises' : 'Lowers'}
+              {reason.direction === 'raises' ? 'Increases score' : 'Decreases score'}
             </span>
           </div>
           <div
             className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
             role="img"
-            aria-label={`${reason.direction === 'raises' ? 'Raises' : 'Lowers'} risk: ${reason.label}, weight ${reason.weight.toFixed(2)}`}
+            aria-label={`${reason.direction === 'raises' ? 'Increases' : 'Decreases'} the score: ${clinicalReasonLabel(reason.label)}, contribution ${reason.weight.toFixed(2)}`}
           >
             <motion.div
               className={cn(
@@ -62,7 +63,7 @@ export function ReasonBars({
               transition={{ duration: 0.55, ease: EASE, delay: i * 0.06 }}
             />
           </div>
-          {!compact && <p className="text-xs text-muted">{reason.detail}</p>}
+          {!compact && <p className="text-xs text-muted">{clinicalReasonLabel(reason.detail)}</p>}
         </li>
       ))}
     </ul>

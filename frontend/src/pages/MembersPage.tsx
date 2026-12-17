@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useWorklist } from '@/services/api/hooks'
 import { formatDate, initialsOf } from '@/lib/format'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 
 /** "Member reasons" index: every member with their top reasons, linking to /member/:id. */
 export function MembersPage() {
@@ -22,20 +23,20 @@ export function MembersPage() {
   return (
     <PageTransition>
       <PageHeader
-        title="Member reasons"
-        description="Every scored member with the model's top reasons. Open a member for the full explanation and actions."
+        title="Score reasons"
+        description="See the main health details behind each sample score. Open a record for the full explanation."
         dataSource={data?.items[0]?.dataSource}
       />
 
       <div className="mb-4 max-w-sm">
         <Label htmlFor="member-search" className="sr-only">
-          Search member ID
+          Search record code
         </Label>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
           <Input
             id="member-search"
-            placeholder="Search member ID…"
+            placeholder="Search record code…"
             className="pl-9"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -70,7 +71,7 @@ export function MembersPage() {
                 <Link
                   key={m.id}
                   to={`/member/${m.id}`}
-                  className="group rounded-card border border-border bg-surface p-5 shadow-card transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover dark:shadow-none dark:hover:border-accent/40"
+                  className="workspace-surface group rounded-card border border-border bg-surface p-5 shadow-card transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover dark:shadow-none dark:hover:border-accent/40"
                 >
                   <div className="flex items-center gap-3">
                     <Avatar>
@@ -82,7 +83,7 @@ export function MembersPage() {
                         <TierChip tier={m.tier} />
                       </div>
                       <p className="text-xs text-muted">
-                        {m.ageBand} · reviewed {formatDate(m.lastReviewedAt)}
+                        {m.ageBand} · checked {formatDate(m.lastReviewedAt)}
                       </p>
                     </div>
                     <ChevronRight
@@ -104,9 +105,9 @@ export function MembersPage() {
                               : 'rounded-full bg-surface-2 px-2.5 py-0.5 font-semibold text-muted-strong dark:text-muted'
                           }
                         >
-                          {r.direction === 'raises' ? 'Raises' : 'Lowers'}
+                          {r.direction === 'raises' ? 'Increases score' : 'Decreases score'}
                         </span>
-                        <span className="truncate text-muted">{r.label}</span>
+                        <span className="truncate text-muted">{clinicalReasonLabel(r.label)}</span>
                       </li>
                     ))}
                   </ul>

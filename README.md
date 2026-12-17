@@ -1,77 +1,65 @@
 # RiskLens
 
-Hospitalisation-risk scoring for health-plan care teams — **front end only**, React 18 + Vite + TypeScript, with a typed mock service layer designed to be replaced by a Java Spring Boot REST API later. No backend, no auth providers, no database. **All data in this app is sample data, not real results.**
+For the shared engineer-to-care-manager workflow, see [Step 2 research worklist](docs/RESEARCH_WORKFLOW.md).
+For evaluating a separately sourced cohort, see [Step 3 independent evaluation](docs/EXTERNAL_VALIDATION.md).
+For the public MIMIC-IV demo feasibility findings, see [Step 4 source assessment](docs/MIMIC_FEASIBILITY.md).
+For source schema checks and reviewer sign-off, see [Step 5 mapping review](docs/MIMIC_MAPPING_REVIEW.md).
+For the gated local extraction pipeline, see [Step 6 reviewed extraction](docs/REVIEWED_EXTRACTION.md).
 
-## Getting started
+RiskLens is a care-team research workspace with a React frontend, Spring Boot backend, PostgreSQL and a FastAPI scoring service.
 
-```bash
+## Disease risk research
+
+The workspace provides type 1 diabetes, type 2 or unspecified diabetes, and hypertension-with-diabetes models for recorded readmission under 30 days after discharge. These historical models have limited performance and are not clinically validated. See [the research workflow and results](docs/DISEASE_RISK.md) for cohort definitions, data attribution, training, CSV examples and registration invitations.
+
+The older upload and worklist pipeline uses a separate synthetic-trained 365-day model for demonstration. Its outputs are not disease-specific clinical predictions.
+
+See [DeepSeek integration guidance](docs/DEEPSEEK.md) for an optional, non-patient text use case.
+
+## Run locally
+
+Install Java 21+, Node.js and Python 3.12. Configure `DATABASE_URL` with the pooled Neon PostgreSQL connection string and `DATABASE_URL_UNPOOLED` with the direct connection string in the ignored root `.env` file. Keep both private. The backend reads this file when started from `backend` or the repository root. Flyway applies pending migrations to the direct connection on startup. Review migrations and back up the target database before starting against production. The following PowerShell commands assume the repository root and separate terminals.
+
+```powershell
+# ML service
+Set-Location .\ml-service
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+# Backend
+Set-Location .\backend
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+# Frontend
+Set-Location .\frontend
 npm install
-npm run dev        # local dev server
-npm run build      # typecheck + production build
-npm run preview    # serve the production build
+npm run dev
 ```
 
-Node 18+ recommended. Fonts (Manrope headings, Inter body) are self-hosted via `@fontsource-variable` — no external font CDN.
+Open http://localhost:5173. New accounts require an administrator-issued invitation. For a local-only demonstration, set `RISKLENS_DEMO_SEED=true` before starting the backend. Disable demo seeding for deployments. The backend expects the ML service at `http://localhost:8000` unless `ML_SERVICE_URL` is set.
 
-## What's inside
+Alternatively, `docker compose up -d --build` starts the ML service and backend using the Neon URLs from `.env`. Start the frontend separately. Set `ML_SERVICE_TOKEN` to the same strong secret for both services and keep the ML service private in deployments.
 
-| Area | Choice |
-| --- | --- |
-| UI | React 18, Vite 5, TypeScript (strict), Tailwind CSS 3.4 (token-driven) |
-| Components | shadcn/ui-style hand-vendored Radix primitives in `src/components/ui` |
-| State | TanStack Query v5 for all server-shaped data |
-| Forms | react-hook-form + zod (`src/lib/validators.ts`) |
-| Charts | Recharts (evidence + home insight) |
-| Motion | Framer Motion (`src/lib/motion.ts` holds the easing/duration/spring tokens) |
-| Routing | React Router v6 with role guards (`src/components/layout/guards.tsx`) |
-| Theme | next-themes (system default, user choice persists), tokens in `src/index.css` |
-| Toasts | sonner (the only place semantic success/warning/danger colours are used) |
+## Verify
 
-## Design system — "Calm Clinical"
-
-Tokens live as CSS variables in `src/index.css` (HSL triplets) and are mapped in `tailwind.config.ts`. Class names: `bg-background`, `bg-surface`, `bg-surface-2`, `border-border`, `text-foreground`, `text-muted`, `bg-accent`, `bg-accent-soft`, `text-on-accent`, `rounded-card` (16px), `rounded-control` (12px), `shadow-card` / `shadow-card-hover` (light only; dark mode uses borders + surface lift instead of shadows).
-
-- One muted accent (~10% of screen), flat background with a single faint radial accent tint (≤6%).
-- Risk tiers: **High** = filled accent chip, **Medium** = accent-soft chip with accent text, **Lower** = neutral chip. Text label always present.
-- Motion: `cubic-bezier(.2,.8,.2,1)`, 150–250 ms interactions, 400–600 ms entrances, springs at stiffness 500 / damping 32. Page transitions fade + 8px slide; cards stagger 60 ms; numbers count up; bars/rings/lines draw in; skeletons shimmer. `prefers-reduced-motion` is honoured globally (`MotionConfig reducedMotion="user"` + CSS guards).
-- Feedback colours (success/warning/danger) appear **only** in toasts and validation errors. The dark-mode values are lightened variants of the specified hexes to keep text ≥4.5:1 contrast on dark surfaces.
-
-## Roles and routes
-
-| Route | Care manager | Data engineer |
-| --- | --- | --- |
-| `/home` (bento) | ✓ | |
-| `/upload`, `/mapping` | | ✓ |
-| `/worklist`, `/members`, `/member/:id` | ✓ | |
-| `/evidence`, `/audit` | ✓ | ✓ |
-
-Auth is a **mock session** (`src/services/session.tsx`): the role comes from the sign-in/register selector; "Keep me signed in" chooses localStorage vs sessionStorage. Route guards bounce unauthenticated users to `/login` and wrong-role users to their role's home. Sign out clears the session.
-
-## Service layer (the Spring Boot swap point)
-
-```
-src/services/
-  api/client.ts    # RiskLensApi interface — the contract the UI talks to (+ REST mapping table)
-  api/mock.ts      # in-memory implementation with 400–700ms fake latency
-  api/http.ts      # fetch helpers ready for the future HttpRiskLensApi
-  api/index.ts     # single swap point: export const api = mockApi
-  api/hooks.ts     # TanStack Query hooks (useWorklist, useMember, useMapping, …)
-  mock/data.ts     # typed seed data: members, reasons, mapping fields, evidence, audit
-  session.tsx      # mock auth store
+```powershell
+Set-Location .\frontend
+npm run build
 ```
 
-To connect the Java backend:
+```powershell
+Set-Location .\backend
+.\mvnw.cmd test
+```
 
-1. Implement `HttpRiskLensApi implements RiskLensApi` in `src/services/api/http.ts` using the provided `http.get/post/put` helpers and `API_BASE` (`VITE_API_BASE_URL`, default `/api`).
-2. Change `src/services/api/index.ts` to export the new implementation.
-3. No page, hook, or component code changes — everything goes through the interface and TanStack Query.
+```powershell
+Set-Location .\ml-service
+.\.venv\Scripts\python.exe -m pytest -q
+```
 
-The mock mutates in-memory state (approvals, reviews, notes, capacity) so the UI behaves realistically within a session; a refresh reseeds. Placeholder content is intentional and visible: `[NAME]`, `[EMAIL]`, `[DATE]`, `[DATASET NAME]`, `[ORGANISATION NAME]`, `[PASSWORD RULE]`, `[TERMS]`, `[PRIVACY NOTICE]`.
-
-## Accessibility & responsiveness
-
-Real buttons/links, labelled inputs, `aria-label`s on every icon button, visible 2px accent focus ring, 44px touch targets, tables scroll inside their own container, sidebar becomes a drawer under `lg`, and everything is checked down to a 375px viewport. Animations touch only `transform` and `opacity` (the card spotlight updates two CSS variables on pointer move).
-
-## Known sample-data rules
-
-Every number, member ID, and chart value is labelled "Sample data, not real results". The fast-onboarding claim says it is *designed for about a day and will be measured in a pilot — not proven*. No customers, statistics, or testimonials are invented; people shown (e.g. "D. Ward") are fictional sample users of the demo.
+Workspace appearance is available in Settings for both roles. Choose a colour palette and a surface style independently. Choices are saved on the current device and leave the gateway and authentication pages unchanged.

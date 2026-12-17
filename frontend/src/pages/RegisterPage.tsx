@@ -27,6 +27,7 @@ export function RegisterPage() {
   const [status, setStatus] = useState<ButtonStatus>('idle')
   const [registeredName, setRegisteredName] = useState<string | null>(null)
   const [registeredRole, setRegisteredRole] = useState<Role>('care_manager')
+  const [requestPending, setRequestPending] = useState(false)
 
   const {
     register,
@@ -58,6 +59,7 @@ export function RegisterPage() {
       setStatus('success')
       setRegisteredName(values.fullName)
       setRegisteredRole(values.role)
+      setRequestPending(values.role === 'care_manager')
       return
     }
 
@@ -72,6 +74,7 @@ export function RegisterPage() {
       setStatus('success')
       setRegisteredName(values.fullName)
       setRegisteredRole(registered.role)
+      setRequestPending(registered.role === 'care_manager')
     } catch (err) {
       setStatus('idle')
       toast.error(getErrorMessage(err, 'Could not create account.'))
@@ -81,7 +84,7 @@ export function RegisterPage() {
   return (
     <AuthLayout background="register">
       <div className="auth-form-content mx-auto w-full max-w-2xl">
-        <AnimatePresence mode="wait" initial={false}>
+        <>
           {registeredName ? (
             <motion.div
               key="registration-success"
@@ -109,20 +112,21 @@ export function RegisterPage() {
                   <Sparkles className="h-4 w-4" aria-hidden />
                 </motion.span>
               </motion.div>
-              <p className="mt-7 text-xs font-bold uppercase tracking-[0.16em] text-primary">You’re all set</p>
-              <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight sm:text-4xl">Registration successful</h1>
+              <p className="mt-7 text-xs font-bold uppercase tracking-[0.16em] text-primary">{requestPending ? 'Request submitted' : 'You’re all set'}</p>
+              <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight sm:text-4xl">{requestPending ? 'Awaiting approval' : 'Registration successful'}</h1>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted sm:text-base">
-                Welcome, {registeredName}. Your account is ready. Sign in as a{' '}
-                {registeredRole === 'data_engineer' ? 'Data engineer' : 'Care manager'} to continue.
+                {requestPending
+                  ? `Thanks, ${registeredName}. Your access request has been sent to your organization’s Data Engineer. You can sign in after it is approved.`
+                  : `Welcome, ${registeredName}. Your Data Engineer account is ready. Sign in to continue.`}
               </p>
-              <Link
+              {!requestPending && <Link
                 to="/login"
                 state={{ role: registeredRole }}
                 className="auth-submit-button mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 text-sm font-semibold text-primary-foreground transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Sign in as {registeredRole === 'data_engineer' ? 'Data engineer' : 'Care manager'}
                 <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
+              </Link>}
             </motion.div>
           ) : (
             <motion.div
@@ -191,6 +195,9 @@ export function RegisterPage() {
               <p className="text-xs font-medium text-danger">{errors.email.message}</p>
             )}
           </div>
+
+          {role === 'data_engineer' && <p className="text-xs text-muted">Your organization can have one Data Engineer. If it already has one, choose Care manager to request access.</p>}
+          {role === 'care_manager' && <p className="text-xs text-muted">Your request will be reviewed by your organization’s Data Engineer before you can sign in.</p>}
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="new-password">Password</Label>
@@ -301,7 +308,7 @@ export function RegisterPage() {
         </p>
             </motion.div>
           )}
-        </AnimatePresence>
+        </>
       </div>
     </AuthLayout>
   )

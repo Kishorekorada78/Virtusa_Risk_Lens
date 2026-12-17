@@ -126,9 +126,9 @@ async function parseError(res: Response, method: string, path: string): Promise<
   }
 
   const message =
-    payload?.message ??
-    payload?.error ??
-    (rawText && rawText.length < 240 ? rawText : '') ??
+    payload?.message ||
+    payload?.error ||
+    (rawText && !payload && rawText.length < 240 ? rawText : '') ||
     `RiskLens API ${method} ${path} failed (${res.status}${res.statusText ? ` ${res.statusText}` : ''})`
 
   return new ApiError(message, {
@@ -330,6 +330,19 @@ export const httpAuth = {
     role?: Role
   }): Promise<SessionUser> => http.post<SessionUser>('/auth/register', payload),
   logout: (): Promise<void> => http.post<void>('/auth/logout'),
+}
+
+export interface CareManagerAccessRequest {
+  id: string
+  fullName: string
+  email: string
+  createdAt: string
+}
+
+export const httpAccessRequests = {
+  list: (): Promise<CareManagerAccessRequest[]> => http.get('/access-requests'),
+  decide: (id: string, decision: 'approve' | 'reject'): Promise<{ status: string }> =>
+    http.post(`/access-requests/${id}/${decision}`, {}),
 }
 
 /** Example of the shape a paginated Spring response should take. */

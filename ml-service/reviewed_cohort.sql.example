@@ -1,0 +1,7 @@
+-- Contract only. Replace this query with the clinically reviewed extraction.
+-- reviewed_encounters is not a standard MIMIC table. Do not invent missing values.
+-- patient_group must be a stable source patient key. The exporter pseudonymises it.
+SELECT age, number_inpatient, number_emergency, number_outpatient,
+       time_in_hospital, num_lab_procedures, num_medications,
+       number_diagnoses, A1Cresult, patient_group, outcome
+FROM reviewed_encounters;

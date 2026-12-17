@@ -27,7 +27,9 @@ RiskLens exposes a cookie-session authenticated REST API from the Spring Boot ba
 | `GET` | `/api/auth/csrf` | Public | — | `{ "token": "...", "headerName": "X-XSRF-TOKEN" }` |
 | `GET` | `/api/auth/me` | Authenticated | — | `AuthUserDto` (`name`, `email`, `role`, `org`) |
 | `POST` | `/api/auth/login` | Public | `{ "email", "password" }` | `AuthUserDto` + `RISKLENS_SESSION` cookie |
-| `POST` | `/api/auth/register` | Public (`care_manager` only) | `{ "fullName", "email", "organisation", "password", "role" }` | `201 Created` `AuthUserDto` (`403` for privileged roles) |
+| `POST` | `/api/auth/register` | Public | `{ "fullName", "email", "organisation", "password", "role" }` | Data Engineer creates the organization’s first engineer (`201`); Care Manager creates a pending request (`202`) |
+| `GET` | `/api/access-requests` | `DATA_ENGINEER` | — | Pending Care Manager requests in the caller’s organization |
+| `POST` | `/api/access-requests/{id}/approve` or `/reject` | `DATA_ENGINEER` | — | Approve or reject a request scoped to the caller’s organization |
 | `POST` | `/api/auth/logout` | Authenticated / Public | — | `204 No Content` (invalidates session) |
 
 Local development seed users (when `RISKLENS_DEMO_SEED=true`, default password `RiskLensDemo!2026`):

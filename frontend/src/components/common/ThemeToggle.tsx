@@ -20,13 +20,13 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         aria-checked={isDark}
         aria-label="Toggle colour theme"
         onClick={() => setTheme(isDark ? 'light' : 'dark')}
-        className={`inline-flex items-center rounded-full border border-border bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${compact ? 'h-9 px-1' : 'h-11 px-1.5'}`}
+        className={`inline-flex items-center rounded-full border border-border bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${compact ? 'h-8 px-1' : 'h-11 px-1.5'}`}
       >
-        <span className={`relative flex items-center rounded-full bg-surface shadow-inner ${compact ? 'h-7 w-12' : 'h-8 w-14'}`}>
+        <span className={`relative flex items-center rounded-full bg-surface shadow-inner ${compact ? 'h-6 w-10' : 'h-8 w-14'}`}>
           <motion.span
             aria-hidden
-            className={`absolute left-0.5 flex items-center justify-center rounded-full bg-accent-soft text-accent-strong dark:text-accent ${compact ? 'h-6 w-6' : 'h-7 w-7'}`}
-            animate={{ x: isDark ? (compact ? 20 : 28) : 0, rotate: isDark ? 360 : 0 }}
+            className={`absolute left-0.5 flex items-center justify-center rounded-full bg-accent-soft text-accent-strong dark:text-accent ${compact ? 'h-5 w-5' : 'h-7 w-7'}`}
+            animate={{ x: isDark ? (compact ? 16 : 28) : 0, rotate: isDark ? 360 : 0 }}
             transition={{ type: 'spring', stiffness: 500, damping: 32 }}
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -39,9 +39,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
                 transition={{ duration: 0.2 }}
               >
                 {isDark ? (
-                  <Moon className="h-4 w-4" aria-hidden />
+                  <Moon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} aria-hidden />
                 ) : (
-                  <Sun className="h-4 w-4" aria-hidden />
+                  <Sun className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} aria-hidden />
                 )}
               </motion.span>
             </AnimatePresence>

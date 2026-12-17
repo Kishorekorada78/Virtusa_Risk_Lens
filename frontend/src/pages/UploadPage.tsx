@@ -7,7 +7,6 @@ import { ArrowRight, Check, CheckCircle2, FileUp, Loader2, UploadCloud, X } from
 import { PageHeader } from '@/components/common/PageHeader'
 import { PageTransition } from '@/components/common/PageTransition'
 import { DatasetQualityCard } from '@/components/common/DatasetQualityCard'
-import { ProcessingProgressCard, type ProcessingStepItem } from '@/components/common/ProcessingProgressCard'
 import { ErrorState, getErrorMessage } from '@/components/common/QueryState'
 import { Button, buttonVariants, type ButtonStatus } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
@@ -26,24 +25,10 @@ interface DatasetForm {
 }
 
 const NEXT_STEPS = [
-  'We validate the file',
-  'We profile its columns',
-  'The agent proposes a mapping',
-  'You approve it. Nothing is scored before this.',
-]
-
-const VALIDATION_STAGES: readonly ProcessingStepItem[] = [
-  { id: 'vs-parse', label: 'Parsing CSV headers and row counts' },
-  { id: 'vs-profile', label: 'Profiling columns and missingness' },
-  { id: 'vs-ids', label: 'Checking primary IDs and date formats' },
-  { id: 'vs-summary', label: 'Preparing validation checklist' },
-]
-
-const UPLOAD_STAGES: readonly ProcessingStepItem[] = [
-  { id: 'up-transfer', label: 'Uploading CSV file to backend' },
-  { id: 'up-validate', label: 'Validating cohort rows and schema' },
-  { id: 'up-suggest', label: 'Profiling columns & mapping rules' },
-  { id: 'up-persist', label: 'Saving dataset to Neon Postgres' },
+  'We check the file and its data',
+  'We check the column names and values',
+  'We suggest which file columns match the score fields',
+  'You confirm the matches. Scores start only after approval.',
 ]
 
 /** Upload page: retains the real File object, runs validation, uploads via API, and shows dataset summary. */
@@ -53,7 +38,6 @@ export function UploadPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [validation, setValidation] = useState<DatasetValidationResult | null>(null)
   const [uploadResult, setUploadResult] = useState<DatasetUploadResult | null>(null)
-  const [revealed, setRevealed] = useState(0)
   const [submitStatus, setSubmitStatus] = useState<ButtonStatus>('idle')
 
   const validate = useValidateDataset()
@@ -72,13 +56,9 @@ export function UploadPage() {
       setSelectedFile(file)
       setValidation(null)
       setUploadResult(null)
-      setRevealed(0)
       validate.mutate(file, {
         onSuccess: (result) => {
           setValidation(result)
-          result.checks.forEach((_, i) => {
-            setTimeout(() => setRevealed(i + 1), 220 + i * 240)
-          })
         },
         onError: (err) => {
           toast.error(getErrorMessage(err, 'Validation failed.'))
@@ -101,7 +81,7 @@ export function UploadPage() {
   }
 
   const checks = validation?.checks ?? null
-  const allRevealed = checks !== null && revealed >= checks.length
+  const allRevealed = checks !== null
   const allPassed = validation?.allPassed ?? false
 
   const onSubmit = handleSubmit((values) => {
@@ -123,7 +103,7 @@ export function UploadPage() {
           setSubmitStatus('success')
           setUploadResult(res)
           toast.success(
-            `Dataset ${res.dataset.id} (${res.dataset.rows.toLocaleString('en-US')} rows) ready for mapping${IS_MOCK_MODE ? ' (sample mode)' : ''}.`,
+            `File ${res.dataset.id} (${res.dataset.rows.toLocaleString('en-US')} records) is ready for column matching${IS_MOCK_MODE ? ' (sample mode)' : ''}.`,
           )
           setTimeout(() => setSubmitStatus('idle'), 900)
         },
@@ -141,7 +121,7 @@ export function UploadPage() {
     <PageTransition>
       <PageHeader
         title="Upload data"
-        description="Bring in a claims or clinical extract as CSV. Nothing is scored until the mapping is approved."
+        description="This page demonstrates the general scoring flow with sample data. Use sample CSV files here. For diabetes or high blood pressure research files, open Research score review."
         dataSource={uploadResult?.dataSource ?? validation?.dataSource}
       />
 
@@ -160,7 +140,7 @@ export function UploadPage() {
               dragOver ? 'border-accent bg-accent-soft' : 'border-border bg-surface',
               (validate.isPending || uploadDataset.isPending) && 'border-accent/55',
             )}
-            aria-label="Dataset drop zone"
+            aria-label="Drop a data file here"
           >
             <motion.div
               animate={{ scale: dragOver ? 1.08 : 1, y: dragOver ? -4 : 0 }}
@@ -181,8 +161,8 @@ export function UploadPage() {
                 ? 'Scanning & validating CSV file…'
                 : uploadDataset.isPending
                   ? 'Uploading & processing dataset…'
-                  : dragOver
-                    ? 'Drop to upload'
+                    : dragOver
+                    ? 'Drop the file to upload'
                     : 'Drag a CSV here, or'}
               {!dragOver && !validate.isPending && !uploadDataset.isPending && (
                 <>
@@ -198,9 +178,9 @@ export function UploadPage() {
               )}
             </p>
             <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted">
-              <span>CSV up to ~50 MB</span>
-              <span>Claims or clinical extract</span>
-              {IS_MOCK_MODE && <span>Sample preview mode</span>}
+              <span>CSV file up to about 50 MB</span>
+              <span>Health plan or hospital records</span>
+              {IS_MOCK_MODE && <span>Sample data preview</span>}
             </p>
             <input
               ref={inputRef}
@@ -231,12 +211,10 @@ export function UploadPage() {
 
           <AnimatePresence>
             {uploadDataset.isPending && (
-              <ProcessingProgressCard
-                active={uploadDataset.isPending}
-                title={`Uploading & processing ${selectedFile?.name ?? 'dataset'}`}
-                subtitle="Validating schema, generating suggested mappings, and persisting to Neon Postgres."
-                steps={UPLOAD_STAGES}
-              />
+              <div role="status" className="card-surface flex items-center gap-3 p-4 text-sm">
+                <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden />
+                Saving {selectedFile?.name ?? 'file'} and its check results…
+              </div>
             )}
           </AnimatePresence>
 
@@ -256,16 +234,16 @@ export function UploadPage() {
                   <CheckCircle2 className="h-5 w-5 text-primary" aria-hidden />
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      Dataset registered: <code className="font-mono text-xs">{uploadResult.dataset.id}</code>
+                      File ready for column matching: <code className="font-mono text-xs">{uploadResult.dataset.id}</code>
                     </p>
                     <p className="text-xs text-muted">
-                      {uploadResult.dataset.name} · {uploadResult.dataset.rows.toLocaleString('en-US')} rows ·{' '}
+                      {uploadResult.dataset.name} · {uploadResult.dataset.rows.toLocaleString('en-US')} records ·{' '}
                       {uploadResult.dataset.sizeKb.toLocaleString('en-US')} KB
                     </p>
                   </div>
                 </div>
                 <Link to="/mapping" className={cn(buttonVariants({ size: 'sm' }))}>
-                  Continue to mapping
+                  Match the file columns
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </div>
@@ -285,13 +263,13 @@ export function UploadPage() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="dataset-name">Dataset name</Label>
+                <Label htmlFor="dataset-name">Name for this file</Label>
                 <Input
                   id="dataset-name"
-                  placeholder="Q4 Commercial Claims Cohort"
+                  placeholder="For example: Hospital records, December"
                   aria-invalid={!!errors.name}
                   {...register('name', {
-                    required: 'Dataset name is required',
+                    required: 'Enter a name for this file',
                     setValueAs: (v: string) => v,
                     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValue('name', e.target.value),
                   })}
@@ -299,29 +277,29 @@ export function UploadPage() {
                 {errors.name && <p className="text-xs font-medium text-danger">{errors.name.message}</p>}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="dataset-customer">Customer</Label>
+                <Label htmlFor="dataset-customer">Hospital or health organization</Label>
                 <Input
                   id="dataset-customer"
-                  placeholder="Health Plan Name"
+                  placeholder="Hospital or health plan name"
                   {...register('customer')}
                 />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="dataset-desc">Description</Label>
+              <Label htmlFor="dataset-desc">What does this file contain?</Label>
               <Textarea
                 id="dataset-desc"
-                placeholder="What this extract covers, e.g. claims window, eligibility notes"
+                placeholder="For example: hospital visits from the past year"
                 {...register('description')}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="dataset-date">Prediction date</Label>
+              <Label htmlFor="dataset-date">Date covered by the file</Label>
               <Input id="dataset-date" type="date" {...register('effectiveDate')} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <Link to="/mapping" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
-                Go to mapping approval
+                Go to column matching
               </Link>
               <div className="flex items-center gap-2">
                 <Button
@@ -332,13 +310,12 @@ export function UploadPage() {
                     setSelectedFile(null)
                     setValidation(null)
                     setUploadResult(null)
-                    setRevealed(0)
                     if (inputRef.current) inputRef.current.value = ''
                   }}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" shine status={submitStatus} disabled={validate.isPending || submitStatus !== 'idle'}>
+                <Button type="submit" shine status={submitStatus} disabled={validate.isPending || submitStatus !== 'idle' || !!uploadResult}>
                   {submitStatus === 'idle' && (
                     <>
                       Upload and register
@@ -354,7 +331,7 @@ export function UploadPage() {
         {/* Right rail: What happens next + Validation checklist */}
         <div className="flex flex-col gap-5 lg:col-span-5">
           <div className="card-surface p-6">
-            <h2 className="font-heading text-base font-semibold">What happens next</h2>
+            <h2 className="font-heading text-base font-semibold">What happens after upload?</h2>
             <ol className="mt-4 flex flex-col gap-2.5">
               {NEXT_STEPS.map((label, i) => (
                 <li
@@ -367,18 +344,18 @@ export function UploadPage() {
               ))}
             </ol>
             <p className="mt-4 text-xs leading-relaxed text-muted">
-              The agent sees column names and summary statistics only, never member rows.
+              The matching helper checks column names and totals. It does not read individual patient details.
             </p>
           </div>
 
           <div className="card-surface p-6">
-            <h2 className="font-heading text-base font-semibold">Validation checklist</h2>
+            <h2 className="font-heading text-base font-semibold">File checks</h2>
             <p className="mt-1 text-xs text-muted">
               {selectedFile
                 ? validate.isPending
-                  ? `Validating “${selectedFile.name}”…`
+                  ? `Checking “${selectedFile.name}”…`
                   : `Checked “${selectedFile.name}”`
-                : 'Checks run automatically after you choose a file.'}
+                : 'We check the file as soon as you choose it.'}
             </p>
 
             {validate.isError && selectedFile && (
@@ -394,24 +371,20 @@ export function UploadPage() {
 
             <ul className="mt-5 flex flex-col gap-3">
               {!checks && !selectedFile && (
-                <li className="text-sm text-muted">No file yet. The six checks appear here.</li>
+                <li className="text-sm text-muted">Choose a file to see its six checks here.</li>
               )}
               {validate.isPending && (
                 <li>
-                  <ProcessingProgressCard
-                    active={validate.isPending}
-                    title="Inspecting CSV file…"
-                    subtitle="Running header, completeness, identifier, and date checks."
-                    steps={VALIDATION_STAGES}
-                    stepIntervalMs={500}
-                    className="border-border p-4 shadow-none hover:translate-y-0"
-                  />
+                  <div role="status" className="flex items-center gap-3 rounded-control border border-border p-4 text-sm">
+                    <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden />
+                  Checking column names and records…
+                  </div>
                 </li>
               )}
               {checks && (
                 <>
-                  {checks.map((check, i) => {
-                    const shown = i < revealed
+                  {checks.map((check) => {
+                    const shown = true
                     return (
                       <li key={check.id} className="flex items-start gap-3">
                         <span
@@ -456,7 +429,7 @@ export function UploadPage() {
                     )}
                   >
                     <span className="text-sm font-semibold">
-                      {allPassed ? 'All checks passed' : 'Validation issues found'}
+                      {allPassed ? 'All file checks passed' : 'Please correct the file'}
                     </span>
                     <span
                       className={cn(
@@ -466,11 +439,11 @@ export function UploadPage() {
                     >
                       {allPassed ? (
                         <>
-                          <Check className="h-3.5 w-3.5" aria-hidden /> Ready for mapping
+                        <Check className="h-3.5 w-3.5" aria-hidden /> Ready to match columns
                         </>
                       ) : (
                         <>
-                          <X className="h-3.5 w-3.5" aria-hidden /> Review file
+                        <X className="h-3.5 w-3.5" aria-hidden /> Check the file
                         </>
                       )}
                     </span>
@@ -480,13 +453,13 @@ export function UploadPage() {
             </ul>
             <p className="mt-5 border-t border-border pt-4 text-xs text-muted">
               {IS_MOCK_MODE
-                ? 'Browser preview validation: CSV rows and columns are inspected locally without a backend server.'
-                : 'Validated against the RiskLens backend validation endpoint.'}
+                ? 'Sample check: the file is checked in this browser; no server is used.'
+                : 'The RiskLens service checked this file.'}
             </p>
             {validation?.issues && validation.issues.length > 0 && (
               <div className="mt-4 rounded-control border border-danger/30 bg-danger/5 p-3.5">
                 <p className="text-xs font-semibold text-danger">
-                  Quarantined row issues ({validation.issues.length})
+                  Records needing correction ({validation.issueCount ?? validation.issues.length})
                 </p>
                 <ul className="mt-2 flex max-h-48 flex-col gap-1.5 overflow-y-auto pr-1 text-xs text-muted">
                   {validation.issues.slice(0, 15).map((iss, idx) => (
@@ -495,13 +468,19 @@ export function UploadPage() {
                       {iss.memberId ? ` (${iss.memberId})` : ''}: [{iss.code}] {iss.message}
                     </li>
                   ))}
-                  {validation.issues.length > 15 && (
+                  {(validation.issueCount ?? validation.issues.length) > 15 && (
                     <li className="font-medium text-foreground">
-                      +{validation.issues.length - 15} more issue(s) recorded on upload.
+                      +{(validation.issueCount ?? validation.issues.length) - 15} more issue(s) recorded on upload.
                     </li>
                   )}
                 </ul>
               </div>
+            )}
+            {validation?.checks.some((check) => check.id === 'chk-required-cols' && !check.passed) && (
+              <p className="mt-4 rounded-control border border-border bg-surface-2 p-3 text-xs text-muted-strong">
+                    This file is missing columns needed for this general sample flow. For diabetes or high blood pressure research files, use{' '}
+                <Link to="/research-workflow" className="font-semibold text-accent hover:underline">Research score review</Link>.
+              </p>
             )}
           </div>
         </div>

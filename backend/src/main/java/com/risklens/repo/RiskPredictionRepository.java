@@ -3,6 +3,9 @@ package com.risklens.repo;
 import com.risklens.domain.RiskPredictionEntity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,4 +16,11 @@ public interface RiskPredictionRepository extends JpaRepository<RiskPredictionEn
     List<RiskPredictionEntity> findByScoringRunIdOrderByRiskScoreDesc(UUID scoringRunId);
     Optional<RiskPredictionEntity> findByScoringRunIdAndMemberId(UUID scoringRunId, UUID memberId);
     Optional<RiskPredictionEntity> findFirstByOrganizationIdAndMemberIdOrderByScoredAtDesc(UUID organizationId, UUID memberId);
+    @EntityGraph(attributePaths = {"member", "modelVersion"})
+    List<RiskPredictionEntity> findByOrganizationIdAndMemberExternalMemberIdAndScoringRunStatusOrderByScoredAtDesc(
+            UUID organizationId, String externalMemberId, String status, Pageable pageable);
+    long countByScoringRunId(UUID runId);
+    long countByScoringRunIdAndTier(UUID runId, String tier);
+    @Query("select avg(p.riskScore) from RiskPredictionEntity p where p.scoringRun.id = :run")
+    Double averageScore(@Param("run") UUID runId);
 }

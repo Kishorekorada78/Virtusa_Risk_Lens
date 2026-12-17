@@ -75,20 +75,20 @@ export function WorklistPage() {
     <>
       <PageTransition>
         <PageHeader
-          title="Worklist"
-          description="Members ranked by near-term hospitalisation risk. Click a row for the quick drawer, or open full reasons."
+          title="Patient review list"
+          description="Records are ordered by the sample score. A score out of 100 is not a percent chance or diagnosis. Choose a row to review the health details behind it."
           dataSource={dataSource}
         />
 
         {/* Filters */}
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="worklist-search">Search member</Label>
+            <Label htmlFor="worklist-search">Search record</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
               <Input
                 id="worklist-search"
-                placeholder="Search member ID…"
+                placeholder="Enter record code…"
                 className="w-52 pl-9"
                 value={q}
                 onChange={(e) => {
@@ -99,7 +99,7 @@ export function WorklistPage() {
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tier-filter">Tier</Label>
+            <Label htmlFor="tier-filter">Risk level</Label>
             <Select
               value={tier}
               onValueChange={(v) => {
@@ -107,11 +107,11 @@ export function WorklistPage() {
                 setPage(1)
               }}
             >
-              <SelectTrigger id="tier-filter" className="w-36" aria-label="Filter by tier">
+              <SelectTrigger id="tier-filter" className="w-36" aria-label="Filter by risk level">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All tiers</SelectItem>
+                <SelectItem value="all">All levels</SelectItem>
                 <SelectItem value="high">High</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
                 <SelectItem value="lower">Lower</SelectItem>
@@ -119,7 +119,7 @@ export function WorklistPage() {
             </Select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="status-filter">Status</Label>
+            <Label htmlFor="status-filter">Review status</Label>
             <Select
               value={statusFilter}
               onValueChange={(v) => {
@@ -134,26 +134,26 @@ export function WorklistPage() {
                 <SelectItem value="all">All</SelectItem>
                 <SelectItem value="new">New</SelectItem>
                 <SelectItem value="reviewed">Reviewed</SelectItem>
-                <SelectItem value="outreach">Outreach assigned</SelectItem>
+                <SelectItem value="outreach">Follow-up planned</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="sort-by">Sort</Label>
+            <Label htmlFor="sort-by">Order by</Label>
             <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
               <SelectTrigger id="sort-by" className="w-44" aria-label="Sort worklist">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="score">Risk score</SelectItem>
-                <SelectItem value="tier">Tier</SelectItem>
-                <SelectItem value="recent">Recently reviewed</SelectItem>
+                <SelectItem value="score">Score (highest first)</SelectItem>
+                <SelectItem value="tier">Risk level</SelectItem>
+                <SelectItem value="recent">Recently checked</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {homeData && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium leading-none text-foreground">Capacity (N)</span>
+              <span className="text-sm font-medium leading-none text-foreground">Records to review each week</span>
               <NumberStepper
                 value={homeData.capacity.value}
                 onChange={(v) =>
@@ -161,12 +161,12 @@ export function WorklistPage() {
                     onError: (err) => toast.error(getErrorMessage(err, 'Could not update capacity.')),
                   })
                 }
-                label="Worklist capacity"
+                label="Records to review each week"
               />
             </div>
           )}
           <p className="ml-auto pb-3 text-xs text-muted" aria-live="polite">
-            {isError ? 'Error loading list' : data ? `${data.total} members · page ${data.page} of ${data.pageCount}` : 'Loading…'}
+            {isError ? 'Could not load the list' : data ? `${data.total} records · page ${data.page} of ${data.pageCount}` : 'Loading…'}
           </p>
         </div>
 
@@ -183,17 +183,17 @@ export function WorklistPage() {
             <div className="card-panel overflow-x-auto">
               <Table>
                 <caption className="sr-only">
-                  Member worklist ranked by risk score.{IS_MOCK_MODE ? ' Sample data, not real results.' : ''}
+                  Patient review list ordered by sample risk score.{IS_MOCK_MODE ? ' Sample data, not real results.' : ''}
                 </caption>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-28 whitespace-nowrap">Member</TableHead>
+                    <TableHead className="min-w-28 whitespace-nowrap">Record code</TableHead>
                     <TableHead className="whitespace-nowrap">Age</TableHead>
-                    <TableHead className="whitespace-nowrap">Risk score</TableHead>
-                    <TableHead className="whitespace-nowrap">Tier</TableHead>
-                    <TableHead className="min-w-28">Top reason</TableHead>
+                    <TableHead className="whitespace-nowrap">Sample score / 100</TableHead>
+                    <TableHead className="whitespace-nowrap">Risk level</TableHead>
+                    <TableHead className="min-w-28">Main score reason</TableHead>
                     <TableHead className="whitespace-nowrap">Status</TableHead>
-                    <TableHead className="whitespace-nowrap">Reviewed</TableHead>
+                    <TableHead className="whitespace-nowrap">Last checked</TableHead>
                     <TableHead className="w-20 text-right"><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -207,7 +207,7 @@ export function WorklistPage() {
                     : data?.items.map((m) => {
                         const reason = m.reasons[0]
                         const statusLabel = m.outreach
-                          ? 'Outreach assigned'
+                          ? 'Follow-up planned'
                           : m.lastReviewedAt
                             ? 'Reviewed'
                             : 'New'
@@ -324,7 +324,7 @@ export function WorklistPage() {
                   <AvatarFallback>{initialsOf(selected.id)}</AvatarFallback>
                 </Avatar>
                 <span>
-                  Member {selected.id}
+                                Record {selected.id}
                   <SheetDescription className="mt-0.5 flex flex-wrap gap-x-3">
                     <span className="tabular-nums">Age {selected.ageBand}</span>
                     <span className="tabular-nums">Score {selected.riskScore}</span>
@@ -337,13 +337,13 @@ export function WorklistPage() {
             <div className="mt-2 flex items-center gap-3">
               <TierChip tier={selected.tier} />
               <p className="text-xs text-muted">
-                Last reviewed {formatDate(selected.lastReviewedAt)}
+                Last checked {formatDate(selected.lastReviewedAt)}
               </p>
             </div>
 
             <div className="mt-5">
               <h3 className="font-heading text-sm font-semibold text-muted">
-                Top reasons
+                    Main score reasons
               </h3>
               <div className="mt-3">
                 <ReasonBars reasons={selected.reasons} max={4} compact />

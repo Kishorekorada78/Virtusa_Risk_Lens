@@ -63,7 +63,8 @@ public final class ApiDtos {
             @Size(min = 8, message = "Password must be at least 8 characters")
             String password,
 
-            String role
+            String role,
+            String invitationCode
     ) {
     }
 
@@ -201,7 +202,8 @@ public final class ApiDtos {
             boolean allPassed,
             String dataSource,
             List<Map<String, String>> preview,
-            List<ValidationIssueDto> issues
+            List<ValidationIssueDto> issues,
+            int issueCount
     ) {
     }
 

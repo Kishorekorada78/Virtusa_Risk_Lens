@@ -32,18 +32,19 @@ import { IS_MOCK_MODE } from '@/services/api'
 import { SampleDataNote } from '@/components/common/SampleDataNote'
 import type { MappingField } from '@/types/domain'
 import { cn } from '@/lib/utils'
+import { clinicalFieldLabel, clinicalReasonLabel } from '@/lib/clinicalLanguage'
 
 const SCORING_STAGES: readonly ProcessingStepItem[] = [
-  { id: 'sc-lock', label: 'Locking approved column mappings' },
-  { id: 'sc-validate', label: 'Validating cohort rows & value rules' },
-  { id: 'sc-model', label: 'Running ML risk scoring & reasons' },
-  { id: 'sc-save', label: 'Persisting predictions to Neon Postgres' },
+  { id: 'sc-lock', label: 'Saving the approved column matches' },
+  { id: 'sc-validate', label: 'Checking the records and values' },
+  { id: 'sc-model', label: 'Calculating sample risk scores and reasons' },
+  { id: 'sc-save', label: 'Saving scores for the care team to review' },
 ]
 
 function ConfidenceRing({ value }: { value: number }) {
   const pct = Math.round(value * 100)
   return (
-    <ProgressRing value={value} size={52} strokeWidth={5} label={`Mapping confidence ${pct} percent`}>
+    <ProgressRing value={value} size={52} strokeWidth={5} label={`Suggested column-match score ${pct} percent; check the match before approval`}>
       <span className="text-[11px] font-bold tabular-nums text-foreground">{pct}%</span>
     </ProgressRing>
   )
@@ -70,7 +71,7 @@ function FieldRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <code className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-foreground">
-            {field.source}
+            {clinicalFieldLabel(field.source)}
           </code>
           <span aria-hidden className="text-muted">→</span>
           {options.length > 1 ? (
@@ -84,26 +85,27 @@ function FieldRow({
               <SelectContent>
                 {options.map((opt) => (
                   <SelectItem key={opt} value={opt}>
-                    {opt}
+                    {clinicalFieldLabel(opt)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           ) : (
-            <span className="text-sm font-semibold text-foreground">{field.target}</span>
+            <span className="text-sm font-semibold text-foreground">{clinicalFieldLabel(field.target)}</span>
           )}
           {field.required ? (
-            <Badge variant="soft">Required</Badge>
+              <Badge variant="soft">Needed for scoring</Badge>
           ) : (
-            <Badge variant="neutral">Optional</Badge>
+              <Badge variant="neutral">Extra information</Badge>
           )}
           {field.confidence < 0.75 && (
             <Badge variant="outline" className="border-gold/30 bg-gold-soft text-gold-text dark:text-gold">
-              Low confidence
+              Please check this match
             </Badge>
           )}
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-muted">{field.description}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{clinicalReasonLabel(field.description)}</p>
+        <p className="mt-1 text-[11px] text-muted">File column: <code>{field.source}</code> · Suggested match: <code>{field.target}</code></p>
       </div>
       <div className="flex items-center gap-3">
         <span
@@ -120,7 +122,7 @@ function FieldRow({
           checked={field.approved}
           disabled={disabled}
           onCheckedChange={onToggle}
-          aria-label={`Approve mapping ${field.source} to ${field.target}`}
+          aria-label={`Confirm that ${clinicalFieldLabel(field.source)} matches ${clinicalFieldLabel(field.target)}`}
         />
       </div>
     </li>
@@ -140,7 +142,7 @@ export function MappingPage() {
   if (isLoading) {
     return (
       <PageTransition>
-        <PageHeader title="Mapping approval" description="Loading mapping rows…" />
+      <PageHeader title="Match and approve columns" description="Loading file columns…" />
         <div className="grid gap-5 lg:grid-cols-12">
           <Skeleton className="h-96 rounded-card lg:col-span-8" />
           <Skeleton className="h-64 rounded-card lg:col-span-4" />
@@ -152,7 +154,7 @@ export function MappingPage() {
   if (isError || !data) {
     return (
       <PageTransition>
-        <PageHeader title="Mapping approval" description="Review and approve column mappings." />
+        <PageHeader title="Match and approve columns" description="Check that each file column matches the right health information." />
         <ErrorState
           title="Could not load mapping fields"
           error={error}
@@ -171,7 +173,7 @@ export function MappingPage() {
     approveMapping.mutate(undefined, {
       onSuccess: () => {
         setStatus('success')
-        toast.success(`Mapping approved. Scoring run started${IS_MOCK_MODE ? ' (sample only)' : ''}.`)
+        toast.success(`Column matches confirmed. Score calculation started${IS_MOCK_MODE ? ' (sample only)' : ''}.`)
         setTimeout(() => {
           setStatus('idle')
           navigate('/upload')
@@ -187,8 +189,8 @@ export function MappingPage() {
   return (
     <PageTransition>
       <PageHeader
-        title="Mapping approval"
-        description="Approve each required field so scores stay traceable to data your team vetted."
+        title="Match and approve columns"
+        description="Check that each file column matches the correct health information. This sample flow uses a general model; disease research is separate."
         dataSource={dataSource}
         actions={
           <span className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-muted-strong dark:text-muted">
@@ -205,8 +207,8 @@ export function MappingPage() {
         {approveMapping.isPending && (
           <ProcessingProgressCard
             active={approveMapping.isPending}
-            title={`Processing ${dataset?.name ?? 'dataset'} & scoring cohort`}
-            subtitle="Running model inference on validated rows and batch-saving predictions to Neon Postgres."
+            title={`Checking ${dataset?.name ?? 'file'} and calculating sample scores`}
+            subtitle="Checking approved records, calculating scores, and saving them for the care team to review."
             steps={SCORING_STAGES}
             className="mb-5"
           />
@@ -216,7 +218,7 @@ export function MappingPage() {
       {fields.length === 0 ? (
         <EmptyState
           title="No mapping fields available"
-          description="Upload a dataset first to generate column mappings for review."
+          description="Upload a file first so the system can suggest which columns match the health fields."
           action={
             <Link to="/upload" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
               Go to upload
@@ -227,7 +229,8 @@ export function MappingPage() {
         <div className="grid gap-5 lg:grid-cols-12">
           <div className="card-panel p-6 lg:col-span-8">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-heading text-base font-semibold">Dataset fields</h2>
+            <h2 className="font-heading text-base font-semibold">File columns and matching health fields</h2>
+            <p className="mt-1 text-xs text-muted">The circle is a match suggestion score, not a guarantee that the match is correct. Check the meaning before approval.</p>
               <SampleDataNote dataSource={dataSource} />
             </div>
             <ul className="mt-2">
@@ -248,7 +251,7 @@ export function MappingPage() {
                       { fieldId: field.id, patch: { target } },
                       {
                         onSuccess: () => toast.success(`Updated ${field.source} → ${target}`),
-                        onError: (err) => toast.error(getErrorMessage(err, 'Failed to update target mapping.')),
+                        onError: (err) => toast.error(getErrorMessage(err, 'Could not save the selected health field.')),
                       },
                     )
                   }
@@ -259,7 +262,7 @@ export function MappingPage() {
 
           <div className="flex flex-col gap-5 lg:col-span-4">
             <div className="card-surface flex flex-col gap-5 p-6">
-              <h2 className="font-heading text-base font-semibold">Required fields</h2>
+              <h2 className="font-heading text-base font-semibold">Columns needed to calculate scores</h2>
               <div className="flex items-center gap-4">
                 <ProgressRing
                   value={progress.totalRequired ? progress.approvedRequired / progress.totalRequired : 0}
@@ -273,8 +276,8 @@ export function MappingPage() {
                 </ProgressRing>
                 <p className="text-sm leading-relaxed text-muted">
                   {ready
-                    ? 'All required fields approved. The mapping is ready to lock.'
-                    : 'Approve every required field to unlock the final approval.'}
+                    ? 'All needed columns are confirmed. You can start calculating scores.'
+                    : 'Confirm every needed column before calculating scores.'}
                 </p>
               </div>
 
@@ -282,8 +285,8 @@ export function MappingPage() {
                 side="top"
                 label={
                   ready
-                    ? 'Locks the mapping and starts the scoring run'
-                    : 'Approve all required fields first to keep every score traceable to vetted data'
+                    ? 'Saves your column matches and starts calculating scores'
+                    : 'Confirm all needed columns first so each score uses the right information'
                 }
               >
                 <div className="w-full">
@@ -299,7 +302,7 @@ export function MappingPage() {
                     {status === 'idle' && (
                       <>
                         <Lock className={cn('h-4 w-4', ready && 'hidden')} aria-hidden />
-                        Approve mapping
+                        Confirm columns and calculate scores
                       </>
                     )}
                   </Button>
@@ -313,19 +316,19 @@ export function MappingPage() {
                   transition={{ duration: 0.3 }}
                   className="text-xs font-medium text-accent"
                 >
-                  Ready: you can approve the mapping now.
+                  Ready: you can confirm the columns now.
                 </motion.p>
               )}
 
               <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted">
-                Optional fields (preferred language, transport flags) can stay pending; they only
-                shape outreach logistics, never the score.
+                Extra details such as preferred language can remain unchecked. They help plan follow-up but do not change the score.
               </p>
             </div>
 
             {valueRules.length > 0 && (
               <div className="card-surface p-6">
-                <h2 className="font-heading text-base font-semibold">Value rules: encounter_type</h2>
+                <h2 className="font-heading text-base font-semibold">Visit type labels</h2>
+                <p className="mt-1 text-xs text-muted">Match the words in the file to hospital stay, emergency visit, or clinic visit.</p>
                 <ul className="mt-4 flex flex-col gap-2.5">
                   {valueRules.map((rule) =>
                     rule.editable ? (
@@ -353,10 +356,10 @@ export function MappingPage() {
                             <SelectValue placeholder="Choose" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="INPATIENT">INPATIENT</SelectItem>
-                            <SelectItem value="ED">ED</SelectItem>
-                            <SelectItem value="OUTPATIENT">OUTPATIENT</SelectItem>
-                            <SelectItem value="NONE">NONE</SelectItem>
+                            <SelectItem value="INPATIENT">Hospital stay</SelectItem>
+                            <SelectItem value="ED">Emergency visit</SelectItem>
+                            <SelectItem value="OUTPATIENT">Clinic visit</SelectItem>
+                            <SelectItem value="NONE">Not specified</SelectItem>
                           </SelectContent>
                         </Select>
                       </li>

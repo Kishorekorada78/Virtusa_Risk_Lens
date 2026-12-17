@@ -30,13 +30,13 @@ export function ProfileMenu() {
         <button
           type="button"
           aria-label={`Account menu for ${user.name}`}
-          className="flex h-11 items-center gap-2 rounded-full pr-3 pl-1.5 transition-colors hover:bg-surface-2"
+          className="workspace-account-trigger flex h-9 items-center gap-1.5 rounded-full pr-2.5 pl-1 transition-colors hover:bg-surface-2"
         >
-          <Avatar>
-            <AvatarFallback>{initialsOfName(user.name)}</AvatarFallback>
+          <Avatar className="h-7 w-7">
+            <AvatarFallback className="text-[11px]">{initialsOfName(user.name)}</AvatarFallback>
           </Avatar>
-          <span className="hidden text-sm font-semibold md:inline">{user.name}</span>
-          <ChevronDown className="hidden h-4 w-4 text-muted md:inline" aria-hidden />
+          <span className="hidden text-[13px] font-semibold md:inline">{user.name}</span>
+          <ChevronDown className="hidden h-3.5 w-3.5 text-muted md:inline" aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="workspace-floating-glass">

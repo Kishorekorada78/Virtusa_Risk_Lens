@@ -1,43 +1,49 @@
 import { Bell, CheckCircle2 } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
+import { useSession } from '@/services/session'
+import { useRiskAlerts, useReadAlert } from '@/services/workspaceInsights'
+import { getErrorMessage } from '@/components/common/QueryState'
+import { formatDate } from '@/lib/format'
 
-/** Notifications dropdown connected to live session state without fake sample alerts. */
 export function TopBarNotifications() {
+  const { user } = useSession()
+  const enabled = user?.role === 'care_manager'
+  const alerts = useRiskAlerts(enabled)
+  const markRead = useReadAlert()
+  const navigate = useNavigate()
+  const unread = (alerts.data ?? []).filter(a => !a.read).length
   return (
     <DropdownMenu>
       <Tip label="Notifications">
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground"
-          >
-            <Bell className="h-5 w-5" aria-hidden />
+          <button type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-foreground">
+            <Bell className="h-[18px] w-[18px]" aria-hidden />
+            {unread > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-primary" aria-hidden />}
           </button>
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" sideOffset={8} className="workspace-floating-glass w-[min(22rem,calc(100vw-2rem))] p-0">
-        <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Notifications</h2>
-            <p className="mt-0.5 text-xs text-muted">Care workspace updates</p>
-          </div>
-          <Bell className="h-4 w-4 text-accent" aria-hidden />
+        <div className="border-b border-border/70 px-4 py-3">
+          <h2 className="text-sm font-semibold">High-score alerts</h2>
+          <p className="mt-0.5 text-xs text-muted">Records whose score moved into the high range</p>
         </div>
-        <div className="flex flex-col items-center px-5 py-7 text-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
-            <CheckCircle2 className="h-5 w-5" aria-hidden />
-          </span>
-          <p className="mt-3 text-sm font-semibold text-foreground">You’re all caught up</p>
-          <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted">
-            New care pathway and outreach updates will appear here.
-          </p>
-        </div>
+        {!enabled ? <p className="p-4 text-sm text-muted">Risk alerts are available to care managers.</p> :
+          alerts.isLoading ? <p className="p-4 text-sm text-muted">Loading alerts…</p> :
+          alerts.isError ? <p className="p-4 text-sm text-danger">Unable to load risk alerts.</p> :
+          alerts.data?.length ? <div className="max-h-80 overflow-y-auto p-1">
+            {alerts.data.map(a => <DropdownMenuItem key={a.id} className="flex flex-col items-start gap-1 p-3"
+              onSelect={() => {
+                if (!a.read) markRead.mutate(a.id, { onError: e => toast.error(getErrorMessage(e, 'Could not mark alert read.')) })
+                navigate(`/member/${encodeURIComponent(a.memberId)}`)
+              }}>
+              <span className="text-sm font-semibold">{!a.read ? '● ' : ''}Record {a.memberId} · sample score {a.score}/100</span>
+              <span className="text-xs text-muted">{a.previousScore == null ? 'No comparable prior score' : `Previously ${a.previousScore}/100`} · {formatDate(a.scoredAt)}</span>
+            </DropdownMenuItem>)}
+          </div> : <div className="flex items-center gap-2 p-4 text-sm text-muted"><CheckCircle2 className="h-4 w-4 text-primary" /> No new high-tier alerts.</div>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

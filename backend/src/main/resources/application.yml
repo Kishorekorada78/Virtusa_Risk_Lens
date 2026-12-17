@@ -11,9 +11,10 @@ spring:
   application:
     name: risklens-backend
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:risklens}
-    username: ${DB_USER:risklens}
-    password: ${DB_PASSWORD:risklens_dev}
+    # Neon URLs are translated by NeonEnvironmentPostProcessor.
+    url: ${SPRING_DATASOURCE_URL:}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     hikari:
       maximum-pool-size: 5
       minimum-idle: 0
@@ -53,5 +54,5 @@ risklens:
     medium: ${RISKLENS_THRESHOLD_MEDIUM:40}
   demo-seed:
     # Restricted local-only synthetic demonstration users; disable in production.
-    enabled: ${RISKLENS_DEMO_SEED:true}
+    enabled: ${RISKLENS_DEMO_SEED:false}
     password: ${RISKLENS_DEMO_PASSWORD:RiskLensDemo!2026}

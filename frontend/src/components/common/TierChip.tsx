@@ -1,7 +1,7 @@
 import type { Tier } from '@/types/domain'
 import { cn } from '@/lib/utils'
 
-const LABELS: Record<Tier, string> = { high: 'High', medium: 'Medium', lower: 'Lower' }
+const LABELS: Record<Tier, string> = { high: 'High score', medium: 'Middle score', lower: 'Lower score' }
 const CLASSES: Record<Tier, string> = {
   high: 'bg-accent text-on-accent',
   medium:

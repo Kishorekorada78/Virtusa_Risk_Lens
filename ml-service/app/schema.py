@@ -166,6 +166,7 @@ class MappingSuggestResponse(BaseModel):
 
 class ValidateRequest(BaseModel):
     rows: list[dict[str, Any]]
+    summaryOnly: bool = False
     mappings: dict[str, str] = Field(
         default_factory=dict,
         description="Map of canonical target name -> source column name.",
