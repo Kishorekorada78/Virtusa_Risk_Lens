@@ -83,12 +83,10 @@ export function UploadPage() {
   const checks = validation?.checks ?? null
   const allRevealed = checks !== null
   const allPassed = validation?.allPassed ?? false
+  const canRegister = !!selectedFile && allPassed && !validate.isPending && submitStatus === 'idle' && !uploadResult
 
   const onSubmit = handleSubmit((values) => {
-    if (!selectedFile) {
-      toast.error('Choose a CSV file first.')
-      return
-    }
+    if (!canRegister || !selectedFile) return
     setSubmitStatus('loading')
     uploadDataset.mutate(
       {
@@ -315,7 +313,7 @@ export function UploadPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" shine status={submitStatus} disabled={validate.isPending || submitStatus !== 'idle' || !!uploadResult}>
+                <Button type="submit" shine status={submitStatus} disabled={!canRegister}>
                   {submitStatus === 'idle' && (
                     <>
                       Upload and register

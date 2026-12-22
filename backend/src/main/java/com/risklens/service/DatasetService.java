@@ -156,6 +156,10 @@ public class DatasetService {
         Map<String, String> targetToSource = buildTargetToSourceMap(suggested.suggestions());
 
         List<ValidationCheckDto> checks = buildValidationChecks(parsed, mlVal);
+        if (!mlVal.allPassed() || !checks.stream().allMatch(ValidationCheckDto::passed)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Correct the file errors and run validation again before registering this dataset.");
+        }
         DatasetQualitySummaryDto quality = toQualityDto(mlVal, parsed.headers());
         List<ValidationIssueDto> issues = toIssueDtos(mlVal);
 
@@ -191,16 +195,29 @@ public class DatasetService {
         dataset.setCreatedAt(Instant.now());
         datasetRepository.save(dataset);
 
-        // Persist proposed column mappings (all start unapproved -> human approval required!)
+        // Auto-confirm only exact canonical headers and curated synonyms. Fuzzy matches,
+        // unknown columns, and ambiguous duplicate targets stay pending for review.
         List<ColumnMappingEntity> mappingEntities = new ArrayList<>();
         Set<String> claimedTargets = new LinkedHashSet<>();
+        Map<String, Long> targetCandidateCounts = suggested.suggestions().stream()
+                .filter(s -> s.target() != null && !"unmapped".equals(s.target()))
+                .collect(java.util.stream.Collectors.groupingBy(MlMappingSuggestion::target, java.util.stream.Collectors.counting()));
+        int autoConfirmedMappings = 0;
         for (MlMappingSuggestion s : suggested.suggestions()) {
             ColumnMappingEntity entity = new ColumnMappingEntity();
             entity.setId(UUID.randomUUID());
             entity.setDataset(dataset);
             entity.setSourceColumn(s.source());
             String assignedTarget = s.target();
-            if (!"unmapped".equals(assignedTarget) && !claimedTargets.add(assignedTarget)) {
+            if (!"unmapped".equals(assignedTarget)
+                    && targetCandidateCounts.getOrDefault(assignedTarget, 0L) > 1) {
+                assignedTarget = "unmapped";
+                entity.setTargetLabel("Unmapped (ignore)");
+                entity.setDescription("More than one file column suggests this health field. Choose the correct column for review.");
+                entity.setConfidence(0.0);
+                entity.setMatchMethod("unmapped");
+                entity.setRequired(false);
+            } else if (!"unmapped".equals(assignedTarget) && !claimedTargets.add(assignedTarget)) {
                 assignedTarget = "unmapped";
                 entity.setTargetLabel("Unmapped (ignore)");
                 entity.setDescription("Duplicate candidate target cleared for human review.");
@@ -215,7 +232,15 @@ public class DatasetService {
                 entity.setRequired(s.required());
             }
             entity.setTargetField(assignedTarget);
-            entity.setApproved(false);
+            boolean autoConfirmed = !"unmapped".equals(assignedTarget)
+                    && s.confidence() >= 0.94
+                    && ("exact".equals(s.matchMethod()) || "synonym".equals(s.matchMethod()));
+            entity.setApproved(autoConfirmed);
+            // Leave approvedBy empty for automatic matches. This avoids attributing a
+            // system decision to the Data Engineer as if they had confirmed it manually.
+            entity.setApprovedBy(null);
+            entity.setApprovedAt(autoConfirmed ? Instant.now() : null);
+            if (autoConfirmed) autoConfirmedMappings++;
             mappingEntities.add(entity);
         }
         columnMappingRepository.saveAll(mappingEntities);
@@ -255,12 +280,13 @@ public class DatasetService {
                 "Uploaded " + dataset.getName(),
                 String.format(
                         Locale.US,
-                        "Dataset %s (%s): %d rows, %d valid, %d quarantined.",
+                        "Dataset %s (%s): %d rows, %d valid, %d quarantined, %d exact or known column matches auto-confirmed.",
                         dataset.getDatasetCode(),
                         dataset.getOriginalFilename(),
                         dataset.getRowCount(),
                         dataset.getValidRowCount(),
-                        dataset.getQuarantinedRowCount()
+                        dataset.getQuarantinedRowCount(),
+                        autoConfirmedMappings
                 )
         );
 

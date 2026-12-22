@@ -38,7 +38,7 @@ function CapacityCard({
   showSample: boolean
 }) {
   const setCapacity = useSetCapacity()
-  const weeks = Math.max(1, Math.ceil(capacity.due / Math.max(1, capacity.value)))
+  const weeks = Math.ceil(capacity.due / Math.max(1, capacity.value))
   return (
     <div className="card-surface flex h-full flex-col justify-between p-6">
       <div>
@@ -72,7 +72,7 @@ function CapacityCard({
           At <strong className="tabular-nums text-foreground">{capacity.value} {capacity.unit}</strong>, the current
           high-risk list (<span className="tabular-nums">{capacity.due}</span> records due) can be reviewed in about{' '}
           <strong className="tabular-nums text-primary-hover dark:text-primary">
-            {weeks} week{weeks > 1 ? 's' : ''}
+            {weeks} {weeks === 1 ? 'week' : 'weeks'}
           </strong>
           .
         </span>

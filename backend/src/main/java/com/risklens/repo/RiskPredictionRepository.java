@@ -13,6 +13,7 @@ import java.util.UUID;
 
 public interface RiskPredictionRepository extends JpaRepository<RiskPredictionEntity, UUID> {
     @EntityGraph(attributePaths = {"member", "modelVersion"})
+    @Query("select p from RiskPredictionEntity p where p.scoringRun.id = ?1 order by p.riskScore desc, p.member.externalMemberId asc, p.id asc")
     List<RiskPredictionEntity> findByScoringRunIdOrderByRiskScoreDesc(UUID scoringRunId);
     Optional<RiskPredictionEntity> findByScoringRunIdAndMemberId(UUID scoringRunId, UUID memberId);
     Optional<RiskPredictionEntity> findFirstByOrganizationIdAndMemberIdOrderByScoredAtDesc(UUID organizationId, UUID memberId);

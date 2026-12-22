@@ -129,7 +129,7 @@ function FieldRow({
   )
 }
 
-/** Mapping approval: editable targets, per-field switches, dataset quality summary, final approval. */
+/** Mapping review: safe matches are confirmed automatically, with an engineer scoring gate. */
 export function MappingPage() {
   const { data, isLoading, isError, error, refetch, isFetching } = useMapping()
   const approveField = useApproveField()
@@ -190,11 +190,11 @@ export function MappingPage() {
     <PageTransition>
       <PageHeader
         title="Match and approve columns"
-        description="Check that each file column matches the correct health information. This sample flow uses a general model; disease research is separate."
+        description="Exact and known column matches are confirmed automatically. Check unclear matches before calculating scores. Disease research is separate."
         dataSource={dataSource}
         actions={
           <span className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-muted-strong dark:text-muted">
-            {IS_MOCK_MODE ? 'Human step · Sample data' : 'Human step'}
+            {IS_MOCK_MODE ? 'Automatic matches · Sample data' : 'Automatic matches · Engineer check'}
           </span>
         }
       />
@@ -230,7 +230,7 @@ export function MappingPage() {
           <div className="card-panel p-6 lg:col-span-8">
             <div className="flex items-center justify-between gap-2">
             <h2 className="font-heading text-base font-semibold">File columns and matching health fields</h2>
-            <p className="mt-1 text-xs text-muted">The circle is a match suggestion score, not a guarantee that the match is correct. Check the meaning before approval.</p>
+            <p className="mt-1 text-xs text-muted">Exact names and known synonyms are confirmed automatically. Similar or ambiguous names stay pending. The circle is a suggestion score, not proof that the meaning is correct.</p>
               <SampleDataNote dataSource={dataSource} />
             </div>
             <ul className="mt-2">
@@ -277,7 +277,7 @@ export function MappingPage() {
                 <p className="text-sm leading-relaxed text-muted">
                   {ready
                     ? 'All needed columns are confirmed. You can start calculating scores.'
-                    : 'Confirm every needed column before calculating scores.'}
+                    : 'Check pending required columns. Every needed column must be confirmed before calculating scores.'}
                 </p>
               </div>
 
@@ -285,8 +285,8 @@ export function MappingPage() {
                 side="top"
                 label={
                   ready
-                    ? 'Saves your column matches and starts calculating scores'
-                    : 'Confirm all needed columns first so each score uses the right information'
+                    ? 'Confirms the reviewed column matches and starts calculating scores'
+                    : 'Resolve pending required columns first so each score uses the right information'
                 }
               >
                 <div className="w-full">
@@ -302,7 +302,7 @@ export function MappingPage() {
                     {status === 'idle' && (
                       <>
                         <Lock className={cn('h-4 w-4', ready && 'hidden')} aria-hidden />
-                        Confirm columns and calculate scores
+                        {progress.approvedRequired === progress.totalRequired ? 'Confirm matches and calculate scores' : 'Resolve matches to calculate scores'}
                       </>
                     )}
                   </Button>

@@ -44,7 +44,7 @@ Local development seed users (when `RISKLENS_DEMO_SEED=true`, default password `
 | Method | Path | Content-Type | Description |
 | --- | --- | --- | --- |
 | `POST` | `/api/datasets/validate` | `multipart/form-data` (`file`) | Parses CSV, proposes column mappings via ML service, validates rows, returns `DatasetValidationResultDto` without persisting. |
-| `POST` | `/api/datasets` | `multipart/form-data` (`file`, `name?`, `customer?`, `description?`, `effectiveDate?`) | Parses, validates, persists dataset + unapproved `column_mappings` + `mapping_value_rules` + `validation_issues`. Returns `201 Created` `DatasetUploadResultDto`. |
+| `POST` | `/api/datasets` | `multipart/form-data` (`file`, `name?`, `customer?`, `description?`, `effectiveDate?`) | Parses and validates the CSV, persists dataset + suggested `column_mappings` + `mapping_value_rules` + `validation_issues`. Exact canonical headers and unique curated synonyms are auto-confirmed. Fuzzy, unknown, and ambiguous mappings stay pending. Returns `201 Created` `DatasetUploadResultDto`. |
 | `GET` | `/api/datasets/current` | `application/json` | Returns latest `DatasetSummaryDto` for the current organization, or JSON `null`. |
 | `GET` | `/api/datasets` | `application/json` | Lists all `DatasetSummaryDto` records for the current organization. |
 | `GET` | `/api/datasets/{id}` | `application/json` | Fetches a dataset by UUID or code (e.g. `ds-0001`). |
@@ -61,7 +61,7 @@ Local development seed users (when `RISKLENS_DEMO_SEED=true`, default password `
 | `PATCH` | `/api/mapping/{fieldId}` | `{ "target"?, "approved"? }` | Reassigns canonical target (rejects duplicate targets) or updates approval flag. |
 | `POST` | `/api/mapping/{fieldId}/approve` | `{ "approved": true \| false }` | Marks a single column mapping approved or pending; rejects approving `"unmapped"`. |
 | `PATCH` | `/api/mapping/value-rules/{ruleId}` | `{ "targetValue": "INPATIENT" \| "ED" \| "OUTPATIENT" \| "NONE" }` | Updates an `encounter_type` value normalization rule. |
-| `POST` | `/api/mapping/approve?datasetId=` | — | Enforces all 9 required canonical fields are approved (`400` otherwise), validates valid rows, calls `/ml/predict/batch`, persists `members` and `risk_predictions`, and returns `PipelineStateDto`. |
+| `POST` | `/api/mapping/approve?datasetId=` | — | Data Engineer's final scoring confirmation. Enforces all 9 required canonical fields are confirmed (`400` otherwise), validates valid rows, calls `/ml/predict/batch`, persists `members` and `risk_predictions`, and returns `PipelineStateDto`. |
 
 Required canonical targets (`9` total):
 `member_id`, `age`, `previous_admissions_12m`, `ed_visits_90d`, `outpatient_visits_12m`, `chronic_condition_count`, `diabetes`, `hypertension`, `medication_adherence`.
