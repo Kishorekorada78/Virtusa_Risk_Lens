@@ -196,7 +196,7 @@ export function RegisterPage() {
             )}
           </div>
 
-          {role === 'data_engineer' && <p className="text-xs text-muted">Your organization can have one Data Engineer. If it already has one, choose Care manager to request access.</p>}
+          {role === 'data_engineer' && <p className="text-xs text-muted">Multiple Data Engineers can register for the same organization. Use a different email for each account.</p>}
           {role === 'care_manager' && <p className="text-xs text-muted">Your request will be reviewed by your organization’s Data Engineer before you can sign in.</p>}
 
           <div className="flex flex-col gap-1">

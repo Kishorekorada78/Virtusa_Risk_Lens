@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS uq_one_data_engineer_per_organization;

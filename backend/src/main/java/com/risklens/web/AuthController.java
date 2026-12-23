@@ -143,9 +143,6 @@ public class AuthController {
             } else if (!org.getName().equalsIgnoreCase(organizationName)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "An organization with a similar name already exists. Contact its administrator.");
             }
-            if (userRepository.existsByOrganizationIdAndRole(org.getId(), "data_engineer")) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "This organization already has a Data Engineer. Ask them to approve your access request.");
-            }
         } else {
             if (org == null || !org.getName().equalsIgnoreCase(organizationName)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This organization is not registered yet. Ask its Data Engineer to create the organization first.");
