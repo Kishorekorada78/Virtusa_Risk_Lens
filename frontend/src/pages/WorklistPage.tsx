@@ -84,12 +84,12 @@ export function WorklistPage() {
         {/* Filters */}
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="worklist-search">Search record</Label>
+            <Label htmlFor="worklist-search">Record or condition</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
               <Input
                 id="worklist-search"
-                placeholder="Enter record code…"
+                placeholder="Record code or Type 1 diabetes"
                 className="w-52 pl-9"
                 value={q}
                 onChange={(e) => {
@@ -189,8 +189,9 @@ export function WorklistPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="min-w-28 whitespace-nowrap">Record code</TableHead>
+                    <TableHead className="min-w-40">Reported conditions</TableHead>
                     <TableHead className="whitespace-nowrap">Age</TableHead>
-                    <TableHead className="whitespace-nowrap">Sample score / 100</TableHead>
+                    <TableHead className="whitespace-nowrap">Score / 100</TableHead>
                     <TableHead className="whitespace-nowrap">Risk level</TableHead>
                     <TableHead className="min-w-28">Main score reason</TableHead>
                     <TableHead className="whitespace-nowrap">Status</TableHead>
@@ -202,7 +203,7 @@ export function WorklistPage() {
                   {isFetching && !data
                     ? [...Array(6)].map((_, i) => (
                         <TableRow key={i}>
-                          <TableCell colSpan={8}><Skeleton className="h-8 w-full" /></TableCell>
+                          <TableCell colSpan={9}><Skeleton className="h-8 w-full" /></TableCell>
                         </TableRow>
                       ))
                     : data?.items.map((m) => {
@@ -218,13 +219,15 @@ export function WorklistPage() {
                             className="cursor-pointer"
                             onClick={() => setSelected(m)}
                           >
-                            <TableCell className="whitespace-nowrap">
-                              <span className="flex items-center gap-2.5">
-                                <Avatar>
-                                  <AvatarFallback>{initialsOf(m.id)}</AvatarFallback>
-                                </Avatar>
-                                <span className="font-semibold text-foreground">{m.id}<span className="block text-xs font-normal text-muted">{m.reportedConditions}</span></span>
-                              </span>
+                            <TableCell>
+                              <span className="block max-w-44 break-all font-mono text-xs font-medium text-foreground">{m.id}</span>
+                            </TableCell>
+                            <TableCell className="min-w-40">
+                              {m.reportedConditions?.trim()
+                                ? m.reportedConditions.split(', ').map(condition => (
+                                    <span key={condition} className="block font-medium text-foreground">{condition}</span>
+                                  ))
+                                : <span className="text-muted">Not recorded</span>}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-muted">{m.ageBand}</TableCell>
                             <TableCell className="whitespace-nowrap">
@@ -261,7 +264,7 @@ export function WorklistPage() {
                       })}
                   {data && data.items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} className="py-10 text-center text-sm text-muted">
+                      <TableCell colSpan={9} className="py-10 text-center text-sm text-muted">
                         No members match these filters.{' '}
                         {(tier !== 'all' || statusFilter !== 'all' || q) && (
                           <button
