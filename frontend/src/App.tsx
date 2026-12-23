@@ -17,6 +17,7 @@ import { ProfilePage } from '@/pages/ProfilePage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { DiseaseRiskPage } from '@/pages/DiseaseRiskPage'
 import { FollowUpsPage } from '@/pages/FollowUpsPage'
+import { ScoreInboxPage } from '@/pages/ScoreInboxPage'
 import { MonitoringPage } from '@/pages/MonitoringPage'
 import { ResearchWorkflowPage } from '@/pages/ResearchWorkflowPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -49,6 +50,7 @@ export function App() {
           <Route path="/worklist" element={<RequireRole roles={CM}><WorklistPage /></RequireRole>} />
           <Route path="/follow-ups" element={<RequireRole roles={CM}><FollowUpsPage /></RequireRole>} />
           <Route path="/monitoring" element={<RequireRole roles={DE}><MonitoringPage /></RequireRole>} />
+          <Route path="/received-scores" element={<RequireRole roles={CM}><ScoreInboxPage /></RequireRole>} />
           <Route path="/access-requests" element={<RequireRole roles={DE}><AccessRequestsPage /></RequireRole>} />
           <Route path="/members" element={<RequireRole roles={CM}><MembersPage /></RequireRole>} />
           <Route path="/member/:id" element={<RequireRole roles={CM}><MemberPage /></RequireRole>} />

@@ -18,7 +18,7 @@ See [DeepSeek integration guidance](docs/DEEPSEEK.md) for an optional, non-patie
 
 ## Run locally
 
-Install Java 21+, Node.js and Python 3.12. Configure `DATABASE_URL` with the pooled Neon PostgreSQL connection string and `DATABASE_URL_UNPOOLED` with the direct connection string in the ignored root `.env` file. Keep both private. The backend reads this file when started from `backend` or the repository root. Flyway applies pending migrations to the direct connection on startup. Review migrations and back up the target database before starting against production. The following PowerShell commands assume the repository root and separate terminals.
+Install Java 17+, Node.js and Python 3.12. Configure `DATABASE_URL` with the pooled Neon PostgreSQL connection string and `DATABASE_URL_UNPOOLED` with the direct connection string in the ignored root `.env` file. Keep both private. The backend reads this file when started from `backend` or the repository root. Flyway applies pending migrations to the direct connection on startup. Review migrations and back up the target database before starting against production. The following PowerShell commands assume the repository root and separate terminals.
 
 ```powershell
 # ML service
@@ -41,7 +41,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. New accounts require an administrator-issued invitation. For a local-only demonstration, set `RISKLENS_DEMO_SEED=true` before starting the backend. Disable demo seeding for deployments. The backend expects the ML service at `http://localhost:8000` unless `ML_SERVICE_URL` is set.
+Open http://localhost:5173. Data Engineers sign up with a name such as example_name@dataengineer.com (one engineer per organization). Care Managers request approval from their organization’s Data Engineer. The demo engineer uses example_name@dataengineer.com with the existing demo password. Domain validation does not verify mailbox ownership. For a local-only demonstration, set `RISKLENS_DEMO_SEED=true` before starting the backend. Disable demo seeding for deployments. The backend expects the ML service at `http://localhost:8000` unless `ML_SERVICE_URL` is set.
 
 Alternatively, `docker compose up -d --build` starts the ML service and backend using the Neon URLs from `.env`. Start the frontend separately. Set `ML_SERVICE_TOKEN` to the same strong secret for both services and keep the ML service private in deployments.
 

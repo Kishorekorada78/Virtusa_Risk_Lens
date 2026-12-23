@@ -64,5 +64,5 @@ export function useUpdateFollowUp() {
   })
 }
 export function useMonitoring() {
-  return useQuery({ queryKey: ['workspace-monitoring'], queryFn: () => http.get<Monitoring>('/insights/monitoring'), staleTime: 30_000 })
+  return useQuery({ queryKey: ['workspace-monitoring'], queryFn: () => http.get<Monitoring>('/insights/monitoring'), staleTime: 0 })
 }

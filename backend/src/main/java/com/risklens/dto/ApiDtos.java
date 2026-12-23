@@ -41,10 +41,11 @@ public final class ApiDtos {
             @NotBlank(message = "Password is required")
             String password,
 
-            Boolean keepSignedIn
+            Boolean keepSignedIn,
+            String role
     ) {
         public LoginRequest(String email, String password) {
-            this(email, password, Boolean.TRUE);
+            this(email, password, Boolean.TRUE, null);
         }
     }
 

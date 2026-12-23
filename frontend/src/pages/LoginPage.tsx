@@ -12,8 +12,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { IS_MOCK_MODE } from '@/services/api'
+import { ApiError } from '@/services/api/http'
 import { homeFor, ROLE_LABELS, routesFor, useSession } from '@/services/session'
-import { loginSchema, type LoginValues } from '@/lib/validators'
+import { engineerExample, loginSchema, type LoginValues } from '@/lib/validators'
 import type { Role } from '@/types/domain'
 
 /** Sign in. Uses Spring Security session auth in HTTP mode and sample session in mock mode. */
@@ -24,12 +25,14 @@ export function LoginPage() {
   const locationState = location.state as { from?: string; role?: Role } | null
   const [status, setStatus] = useState<ButtonStatus>('idle')
   const [showPassword, setShowPassword] = useState(false)
+  const [roleChosen, setRoleChosen] = useState(Boolean(locationState?.role))
 
   const {
     register,
     handleSubmit,
     watch,
     setValue,
+    trigger,
     formState: { errors },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -70,6 +73,7 @@ export function LoginPage() {
 
     try {
       const authenticated = await signIn({
+        role: values.role,
         email: values.email,
         password: values.password,
         keepSignedIn: values.keepSignedIn,
@@ -84,7 +88,9 @@ export function LoginPage() {
       navigate(resolveRedirect(authenticated.role), { replace: true })
     } catch (err) {
       setStatus('idle')
-      toast.error(getErrorMessage(err, 'Invalid email or password.'))
+      toast.error(err instanceof ApiError && err.status === 401
+        ? 'Sign-in failed. Check your role, registered email and password.'
+        : getErrorMessage(err, 'Could not sign in. Please try again.'))
     }
   })
 
@@ -102,7 +108,11 @@ export function LoginPage() {
         <form className="mt-7 flex flex-col gap-5" onSubmit={onSubmit} noValidate>
           <RoleSelector
             value={role}
-            onChange={(r: Role) => setValue('role', r, { shouldValidate: true })}
+            onChange={(r: Role) => {
+              setRoleChosen(true)
+              setValue('role', r, { shouldValidate: true })
+              if (watch('email') || errors.email) void trigger('email')
+            }}
             name="login"
             label="Your role"
           />
@@ -112,12 +122,22 @@ export function LoginPage() {
             <Input
               id="email"
               type="email"
-              autoComplete="email"
-              placeholder="you@organization.org"
+              autoComplete="username"
+              placeholder={role === 'data_engineer' ? engineerExample : 'you@organization.org'}
               aria-invalid={!!errors.email}
               aria-describedby={errors.email ? 'email-error' : undefined}
-              {...register('email')}
+              {...register('email', {
+                onChange: (event) => {
+                  if (roleChosen) return
+                  const address = event.target.value.trim().toLowerCase()
+                  const suggested = address.endsWith('@dataengineer.com') ? 'data_engineer' : 'care_manager'
+                  if (suggested !== role) setValue('role', suggested)
+                },
+              })}
             />
+            {role === 'data_engineer' && !errors.email && (
+              <p className="text-xs text-muted">Use your @dataengineer.com email address.</p>
+            )}
             {errors.email && (
               <p id="email-error" className="text-xs font-medium text-danger">
                 {errors.email.message}
@@ -132,7 +152,7 @@ export function LoginPage() {
                 type="button"
                 onClick={() =>
                   toast.info(
-                    'Please contact your care team administrator for help changing your password.',
+                    'Contact your organization’s support team for help changing your password.',
                   )
                 }
                 className="text-xs font-semibold text-accent underline-offset-4 hover:underline"

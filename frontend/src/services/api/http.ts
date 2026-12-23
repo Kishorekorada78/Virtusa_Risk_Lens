@@ -320,7 +320,7 @@ export const httpPublic = {
 export const httpAuth = {
   me: (): Promise<SessionUser> => http.get<SessionUser>('/auth/me'),
   csrf: (): Promise<{ token: string; headerName: string }> => http.get('/auth/csrf'),
-  login: (payload: { email: string; password: string; keepSignedIn?: boolean }): Promise<SessionUser> =>
+  login: (payload: { role: Role; email: string; password: string; keepSignedIn?: boolean }): Promise<SessionUser> =>
     http.post<SessionUser>('/auth/login', payload),
   register: (payload: {
     fullName: string

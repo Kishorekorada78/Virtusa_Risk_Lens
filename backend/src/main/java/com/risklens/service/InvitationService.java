@@ -35,7 +35,7 @@ public class InvitationService {
                 RETURNING organization_id
                 """, (rs, row) -> rs.getObject("organization_id", UUID.class), hash, email, role);
         if (organizations.size() != 1) throw invalid();
-        return organizations.getFirst();
+        return organizations.get(0);
     }
 
     private static ResponseStatusException invalid() {

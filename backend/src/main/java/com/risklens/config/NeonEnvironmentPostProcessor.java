@@ -57,6 +57,7 @@ public class NeonEnvironmentPostProcessor implements EnvironmentPostProcessor {
             props.put("spring.flyway.password", direct.password());
         }
 
+        mapIfMissing(environment, dotenv, props, "SERVER_PORT", "server.port");
         mapIfMissing(environment, dotenv, props, "ML_SERVICE_URL", "risklens.ml-service-url");
         mapIfMissing(environment, dotenv, props, "CORS_ALLOWED_ORIGINS", "risklens.cors-allowed-origins");
         mapIfMissing(environment, dotenv, props, "RISKLENS_DEMO_SEED", "risklens.demo-seed.enabled");

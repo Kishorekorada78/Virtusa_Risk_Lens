@@ -8,7 +8,8 @@ import com.risklens.dto.ApiDtos.RegisterRequest;
 import com.risklens.repo.OrganizationRepository;
 import com.risklens.repo.UserRepository;
 import com.risklens.service.CurrentUserService;
-import com.risklens.service.InvitationService;
+import com.risklens.service.EngineerEmail;
+import org.springframework.security.authentication.BadCredentialsException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -51,7 +52,6 @@ public class AuthController {
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUserService;
-    private final InvitationService invitationService;
     private final JdbcTemplate jdbcTemplate;
 
     public AuthController(
@@ -60,7 +60,6 @@ public class AuthController {
             OrganizationRepository organizationRepository,
             PasswordEncoder passwordEncoder,
             CurrentUserService currentUserService,
-            InvitationService invitationService,
             JdbcTemplate jdbcTemplate
     ) {
         this.authenticationManager = authenticationManager;
@@ -68,7 +67,6 @@ public class AuthController {
         this.organizationRepository = organizationRepository;
         this.passwordEncoder = passwordEncoder;
         this.currentUserService = currentUserService;
-        this.invitationService = invitationService;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -93,6 +91,11 @@ public class AuthController {
         Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(req.email().trim().toLowerCase(Locale.ROOT), req.password())
         );
+
+        if (req.role() != null && auth.getAuthorities().stream().noneMatch(
+                authority -> authority.getAuthority().equals("ROLE_" + req.role().toUpperCase(Locale.ROOT)))) {
+            throw new BadCredentialsException("Incorrect role");
+        }
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
@@ -125,6 +128,10 @@ public class AuthController {
         }
 
         String normalizedEmail = req.email().trim().toLowerCase(Locale.ROOT);
+        if ("data_engineer".equals(requestedRole) && !EngineerEmail.valid(req.email())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Use a Data Engineer email such as example_name@dataengineer.com.");
+        }
         if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
         }
@@ -141,13 +148,20 @@ public class AuthController {
                 org.setCreatedAt(Instant.now());
                 org = organizationRepository.save(org);
             } else if (!org.getName().equalsIgnoreCase(organizationName)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "An organization with a similar name already exists. Contact its administrator.");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "An organization with a similar name already exists. Contact its Data Engineer.");
             }
             if (userRepository.existsByOrganizationIdAndRole(org.getId(), "data_engineer")) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "This organization already has a Data Engineer. Ask them to approve your access request.");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This organization already has a Data Engineer. Sign in with the existing account or choose a different organization.");
             }
         } else {
-            if (org == null || !org.getName().equalsIgnoreCase(organizationName)) {
+            // Older organizations may have a slug unrelated to their display name.
+            var matches = organizationRepository.findByNameIgnoreCase(organizationName);
+            if (matches.size() != 1) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Enter the exact organization name shown in the Data Engineer workspace.");
+            }
+            org = matches.get(0);
+            if (!userRepository.existsByOrganizationIdAndRoleAndEnabledTrue(org.getId(), "data_engineer")) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This organization is not registered yet. Ask its Data Engineer to create the organization first.");
             }
             Integer pending = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM care_manager_access_requests WHERE lower(email) = ? AND status = 'pending'", Integer.class, normalizedEmail);

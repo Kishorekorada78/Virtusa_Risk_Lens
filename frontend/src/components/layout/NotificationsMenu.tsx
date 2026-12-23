@@ -1,3 +1,4 @@
+import { useAccessRequests, useDeliveries } from '@/services/deliveries'
 import { Bell, CheckCircle2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -14,7 +15,11 @@ export function TopBarNotifications() {
   const alerts = useRiskAlerts(enabled)
   const markRead = useReadAlert()
   const navigate = useNavigate()
-  const unread = (alerts.data ?? []).filter(a => !a.read).length
+  const requests = useAccessRequests()
+  const inbox = useDeliveries()
+  const pending = requests.data?.length ?? 0
+  const incoming = inbox.data?.filter(item => !item.opened) ?? []
+  const unread = enabled ? incoming.length + (alerts.data ?? []).filter(a => !a.read).length : pending
   return (
     <DropdownMenu>
       <Tip label="Notifications">
@@ -27,12 +32,23 @@ export function TopBarNotifications() {
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" sideOffset={8} className="workspace-floating-glass w-[min(22rem,calc(100vw-2rem))] p-0">
+        {!enabled ? <DropdownMenuItem className="flex flex-col items-start gap-1 p-4" onSelect={() => navigate('/access-requests')}>
+          <span className="font-semibold">Care Manager approvals</span>
+          <span className="text-sm">{requests.isLoading ? 'Checking requests…' : requests.isError ? 'Open requests to retry' : pending + ' pending · Review requests'}</span>
+        </DropdownMenuItem> : <>
+        <DropdownMenuItem className="p-4 font-semibold" onSelect={() => navigate('/received-scores')}>
+          Received scores · {inbox.isError ? 'Open inbox to retry' : incoming.length + ' new'}
+        </DropdownMenuItem>
+        {incoming.slice(0, 3).map(item => <DropdownMenuItem key={item.id} className="flex flex-col items-start px-4 py-2"
+          onSelect={() => navigate('/received-scores?id=' + item.id)}>
+          <span className="font-semibold">{item.dataset} · {item.scored} scores</span>
+          <span className="text-xs text-muted">From {item.sender} · {formatDate(item.sentAt)}</span>
+        </DropdownMenuItem>)}
         <div className="border-b border-border/70 px-4 py-3">
           <h2 className="text-sm font-semibold">High-score alerts</h2>
           <p className="mt-0.5 text-xs text-muted">Records whose score moved into the high range</p>
         </div>
-        {!enabled ? <p className="p-4 text-sm text-muted">Risk alerts are available to care managers.</p> :
-          alerts.isLoading ? <p className="p-4 text-sm text-muted">Loading alerts…</p> :
+        {alerts.isLoading ? <p className="p-4 text-sm text-muted">Loading alerts…</p> :
           alerts.isError ? <p className="p-4 text-sm text-danger">Unable to load risk alerts.</p> :
           alerts.data?.length ? <div className="max-h-80 overflow-y-auto p-1">
             {alerts.data.map(a => <DropdownMenuItem key={a.id} className="flex flex-col items-start gap-1 p-3"
@@ -44,6 +60,7 @@ export function TopBarNotifications() {
               <span className="text-xs text-muted">{a.previousScore == null ? 'No comparable prior score' : `Previously ${a.previousScore}/100`} · {formatDate(a.scoredAt)}</span>
             </DropdownMenuItem>)}
           </div> : <div className="flex items-center gap-2 p-4 text-sm text-muted"><CheckCircle2 className="h-4 w-4 text-primary" /> No new high-tier alerts.</div>}
+        </>}
       </DropdownMenuContent>
     </DropdownMenu>
   )
