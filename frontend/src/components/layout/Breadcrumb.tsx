@@ -18,6 +18,8 @@ export function Breadcrumb() {
     if (pathname === '/home') crumbs.push({ label: 'Home' })
     else if (pathname.startsWith('/upload')) crumbs.push({ label: 'Upload data' })
     else if (pathname.startsWith('/mapping')) crumbs.push({ label: 'Match and approve columns' })
+    else if (pathname.startsWith('/received-scores')) crumbs.push({ label: 'Received scores' })
+    else if (pathname.startsWith('/access-requests')) crumbs.push({ label: 'Care Manager approvals' })
     else if (pathname.startsWith('/monitoring')) crumbs.push({ label: 'Data and score checks' })
     else if (pathname.startsWith('/follow-ups')) crumbs.push({ label: 'Follow-up calls and visits' })
     else if (pathname.startsWith('/disease-risk')) crumbs.push({ label: 'Disease score research' })

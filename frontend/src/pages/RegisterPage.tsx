@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { IS_MOCK_MODE } from '@/services/api'
 import { useSession } from '@/services/session'
-import { passwordStrength, registerSchema, strengthLabels, type RegisterValues } from '@/lib/validators'
+import { engineerExample, passwordStrength, registerSchema, strengthLabels, type RegisterValues } from '@/lib/validators'
 import { EASE } from '@/lib/motion'
 import type { Role } from '@/types/domain'
 import { cn } from '@/lib/utils'
@@ -34,6 +34,7 @@ export function RegisterPage() {
     handleSubmit,
     watch,
     setValue,
+    trigger,
     formState: { errors },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -147,7 +148,10 @@ export function RegisterPage() {
         <form className="auth-register-form mt-5 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
           <RoleSelector
             value={role}
-            onChange={(r: Role) => setValue('role', r, { shouldValidate: true })}
+            onChange={(r: Role) => {
+              setValue('role', r, { shouldValidate: true })
+              if (watch('email') || errors.email) void trigger('email')
+            }}
             name="register"
             label="Choose your role"
           />
@@ -187,10 +191,13 @@ export function RegisterPage() {
               id="work-email"
               type="email"
               autoComplete="email"
-              placeholder="name@healthplan.org"
+              placeholder={role === 'data_engineer' ? engineerExample : 'name@healthplan.org'}
               aria-invalid={!!errors.email}
               {...register('email')}
             />
+            {role === 'data_engineer' && !errors.email && (
+              <p className="text-xs text-muted">Use your @dataengineer.com email address.</p>
+            )}
             {errors.email && (
               <p className="text-xs font-medium text-danger">{errors.email.message}</p>
             )}

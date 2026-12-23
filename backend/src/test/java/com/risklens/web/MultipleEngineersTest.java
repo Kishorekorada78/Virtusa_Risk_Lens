@@ -22,7 +22,7 @@ class MultipleEngineersTest {
             org.setId(UUID.randomUUID());
             org.setName("Demo");
             when(organizations.findBySlug("demo")).thenReturn(Optional.of(org));
-            for (String email : List.of("one@example.org", "two@example.org")) {
+            for (String email : List.of("one@dataengineer.com", "two@dataengineer.com")) {
                 var request = new RegisterRequest("Demo Staff", email, "Demo", "DemoOnly123!", "data_engineer", null);
                 assertEquals(201, controller.register(request).getStatusCode().value());
             }

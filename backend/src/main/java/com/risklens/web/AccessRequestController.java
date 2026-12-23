@@ -51,7 +51,7 @@ public class AccessRequestController {
                 WHERE id = ? AND organization_id = ? AND status = 'pending' FOR UPDATE
                 """, id, reviewer.getOrganization().getId());
         if (rows.size() != 1) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pending request not found.");
-        Map<String, Object> row = rows.getFirst();
+        Map<String, Object> row = rows.get(0);
         if (decision.equals("approve")) {
             UserEntity approved = new UserEntity();
             approved.setId(UUID.randomUUID());

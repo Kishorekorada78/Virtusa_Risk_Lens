@@ -2,6 +2,11 @@ package com.risklens.web;
 
 import com.risklens.config.RiskLensProperties;
 import com.risklens.config.SecurityConfig;
+import com.risklens.domain.OrganizationEntity;
+import com.risklens.domain.UserEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import java.util.Optional;
+import java.util.UUID;
 import com.risklens.dto.ApiDtos.HomeStatsDto;
 import com.risklens.dto.ApiDtos.MappingProgressDto;
 import com.risklens.dto.ApiDtos.MappingResponseDto;
@@ -9,7 +14,7 @@ import com.risklens.dto.ApiDtos.CapacityDto;
 import com.risklens.repo.OrganizationRepository;
 import com.risklens.repo.UserRepository;
 import com.risklens.service.CurrentUserService;
-import com.risklens.service.InvitationService;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.risklens.service.AuditService;
 import com.risklens.service.DatasetService;
 import com.risklens.service.MappingService;
@@ -36,6 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {
         AuthController.class,
+        AccessRequestController.class,
+        ScoreDeliveryController.class,
         DatasetController.class,
         MappingController.class,
         DiseaseRiskController.class,
@@ -48,16 +55,66 @@ class SecurityAndControllerWebTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean private com.risklens.service.ScoreDeliveryService deliveries;
     @MockitoBean private UserRepository userRepository;
     @MockitoBean private OrganizationRepository organizationRepository;
     @MockitoBean private CurrentUserService currentUserService;
-    @MockitoBean private InvitationService invitationService;
+    @MockitoBean private JdbcTemplate jdbcTemplate;
     @MockitoBean private AuditService auditService;
     @MockitoBean private RestClient mlRestClient;
     @MockitoBean private DatasetService datasetService;
     @MockitoBean private MappingService mappingService;
     @MockitoBean private WorklistService worklistService;
     @MockitoBean private WorkspaceInsightsService workspaceInsightsService;
+
+    @Autowired private PasswordEncoder encoder;
+
+    @Test
+    void engineerRegistrationAndLoginUseTheStoredRole() throws Exception {
+        OrganizationEntity org = new OrganizationEntity();
+        org.setId(UUID.randomUUID());
+        org.setName("Test Org");
+        when(organizationRepository.findBySlug("test-org")).thenReturn(Optional.of(org));
+        mockMvc.perform(post("/api/auth/register").contentType("application/json")
+                .content("""
+                    {"fullName":"Test User","email":"Test_User@DATAENGINEER.COM","organisation":"Test Org",
+                     "password":"Password123!","role":"data_engineer"}
+                    """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("test_user@dataengineer.com"));
+
+        UserEntity user = new UserEntity();
+        user.setEmail("test_user@dataengineer.com");
+        user.setOrganization(org);
+        user.setRole("data_engineer");
+        user.setPasswordHash(encoder.encode("Password123!"));
+        when(userRepository.findByEmailIgnoreCase(user.getEmail())).thenReturn(Optional.of(user));
+        String login = """
+                {"email":"test_user@dataengineer.com","password":"Password123!","role":"data_engineer"}
+                """;
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                .content(login.replace("data_engineer", "care_manager")))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                .content(login.replace("Password123!", "incorrect")))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/login").contentType("application/json").content(login))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void engineerCannotSignInOutsideDomainEvenWithoutRole() throws Exception {
+        UserEntity user = new UserEntity();
+        user.setEmail("user@dataengineer.com.example.org");
+        user.setRole("data_engineer");
+        user.setPasswordHash(encoder.encode("Password123!"));
+        when(userRepository.findByEmailIgnoreCase(user.getEmail())).thenReturn(Optional.of(user));
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                .content("""
+                    {"email":"user@dataengineer.com.example.org","password":"Password123!"}
+                    """))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     void healthEndpointIsPublic() throws Exception {
@@ -79,7 +136,7 @@ class SecurityAndControllerWebTest {
     }
 
     @Test
-    void registrationRequiresInvitation() throws Exception {
+    void registrationRejectsWrongEngineerDomain() throws Exception {
         mockMvc.perform(post("/api/auth/register").with(csrf()).contentType("application/json")
                 .content("""
                     {"fullName":"Test User","email":"test@example.org","organisation":"Test Org",
@@ -113,7 +170,7 @@ class SecurityAndControllerWebTest {
     }
 
     @Test
-    @WithMockUser(username = "engineer@risklens.local", roles = "DATA_ENGINEER")
+    @WithMockUser(username = "example_name@dataengineer.com", roles = "DATA_ENGINEER")
     void dataEngineerCanAccessDatasetsAndMappingAndIsForbiddenFromWorklist() throws Exception {
         mockMvc.perform(get("/api/insights/monitoring")).andExpect(status().isOk());
         mockMvc.perform(get("/api/insights/alerts")).andExpect(status().isForbidden());
@@ -180,5 +237,37 @@ class SecurityAndControllerWebTest {
                         .content(payload))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void careSignupUsesOrganizationNameAndWaitsForApproval() throws Exception {
+        var plan = new OrganizationEntity();
+        plan.setId(UUID.randomUUID());
+        plan.setName("Demo Health Plan");
+        when(organizationRepository.findByNameIgnoreCase(plan.getName())).thenReturn(List.of(plan));
+        when(userRepository.existsByOrganizationIdAndRoleAndEnabledTrue(plan.getId(), "data_engineer")).thenReturn(true);
+        mockMvc.perform(post("/api/auth/register").contentType("application/json").content("""
+                {"fullName":"Test Manager","email":"manager@example.org","organisation":"Demo Health Plan",
+                 "password":"Password123!","role":"care_manager"}
+                """)).andExpect(status().isAccepted());
+        org.mockito.Mockito.verify(userRepository, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    @WithMockUser(roles = "CARE_MANAGER")
+    void careManagerCannotApproveOrSend() throws Exception {
+        mockMvc.perform(get("/api/access-requests")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/access-requests/"+UUID.randomUUID()+"/approve").with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/score-deliveries/"+UUID.randomUUID()+"/send/"+UUID.randomUUID()).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/score-deliveries")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "DATA_ENGINEER")
+    void engineerCanSendButCannotReadInbox() throws Exception {
+        mockMvc.perform(get("/api/score-deliveries")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/score-deliveries/"+UUID.randomUUID()+"/send/"+UUID.randomUUID()).with(csrf()))
+                .andExpect(status().isOk());
     }
 }

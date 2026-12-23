@@ -178,7 +178,7 @@ public class ResearchWorkflowService {
                         reviewed == null ? null : reviewed.toInstant());
             } catch (Exception ex) { throw new IllegalStateException("Invalid stored research estimate.", ex); }
         }, id);
-        return new RunDetail(runs.getFirst(), estimates);
+        return new RunDetail(runs.get(0), estimates);
     }
 
     @Transactional

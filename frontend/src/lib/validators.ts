@@ -2,26 +2,38 @@ import { z } from 'zod'
 
 export const roleValues = ['care_manager', 'data_engineer'] as const
 
+export const engineerExample = 'example_name@dataengineer.com'
+
+function checkEngineerEmail({ role, email }: { role: string; email: string }, ctx: z.RefinementCtx) {
+  if (role === 'data_engineer' && email &&
+    (email.indexOf('@') > 64 || !/^[a-z0-9]+(?:[._-][a-z0-9]+)*@dataengineer\.com$/i.test(email))) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['email'],
+      message: 'Use a Data Engineer email such as ' + engineerExample,
+    })
+  }
+}
+
 export const loginSchema = z.object({
   role: z.enum(roleValues),
-  email: z.string().min(1, 'Email is required').email('Enter a valid email address'),
+  email: z.string().trim().min(1, 'Email is required').email('Enter a valid email address'),
   password: z.string().min(1, 'Password is required'),
   keepSignedIn: z.boolean(),
-})
+}).superRefine(checkEngineerEmail)
 
 export type LoginValues = z.infer<typeof loginSchema>
 
 export const passwordSchema = z
   .string()
   .min(1, 'Password is required')
-  // The real password rule is not decided yet — see [PASSWORD RULE] hint in the UI.
-  .min(8, 'Password must be at least 8 characters ([PASSWORD RULE])')
+  .min(8, 'Password must be at least 8 characters')
 
 export const registerSchema = z
   .object({
     role: z.enum(roleValues),
     fullName: z.string().min(1, 'Full name is required'),
-    email: z.string().min(1, 'Work email is required').email('Enter a valid email address'),
+    email: z.string().trim().min(1, 'Work email is required').email('Enter a valid email address'),
     organisation: z.string().min(1, 'Organisation is required'),
     password: passwordSchema,
     confirmPassword: z.string().min(1, 'Confirm your password'),
@@ -29,6 +41,7 @@ export const registerSchema = z
       errorMap: () => ({ message: 'You must accept the terms to continue' }),
     }),
   })
+  .superRefine(checkEngineerEmail)
   .superRefine((values, ctx) => {
     if (values.confirmPassword !== values.password) {
       ctx.addIssue({

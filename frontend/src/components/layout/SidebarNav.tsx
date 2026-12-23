@@ -42,7 +42,7 @@ export function navGroupsFor(role: Role): NavGroup[] {
         { to: '/upload', label: 'Upload data', icon: FileUp },
         { to: '/mapping', label: 'Match and approve columns', icon: ClipboardCheck },
         { to: '/monitoring', label: 'Data and score checks', icon: Gauge },
-        { to: '/access-requests', label: 'Staff access requests', icon: UserRoundCheck },
+        { to: '/access-requests', label: 'Care Manager approvals', icon: UserRoundCheck },
       ],
     },
     {
@@ -50,6 +50,7 @@ export function navGroupsFor(role: Role): NavGroup[] {
       items: [
         { to: '/disease-risk', label: 'Disease score research', icon: Activity },
         { to: '/research-workflow', label: 'Research score review', icon: FlaskConical },
+        { to: '/received-scores', label: 'Received scores', icon: Gauge },
         { to: '/worklist', label: 'Patient review list', icon: ClipboardList, end: true },
         { to: '/follow-ups', label: 'Follow-up calls and visits', icon: CalendarDays },
         { to: '/members', label: 'Score reasons', icon: Users, end: true },
@@ -64,7 +65,7 @@ export function navGroupsFor(role: Role): NavGroup[] {
     },
   ]
   const allowed: Record<Role, string[]> = {
-    care_manager: ['/home', '/disease-risk', '/research-workflow', '/worklist', '/follow-ups', '/members', '/evidence', '/audit'],
+    care_manager: ['/home', '/received-scores', '/disease-risk', '/research-workflow', '/worklist', '/follow-ups', '/members', '/evidence', '/audit'],
     data_engineer: ['/upload', '/mapping', '/monitoring', '/access-requests', '/disease-risk', '/research-workflow', '/evidence', '/audit'],
   }
   const set = new Set(allowed[role])

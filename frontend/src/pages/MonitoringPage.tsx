@@ -1,3 +1,4 @@
+import { PatientScores } from './PatientScores'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/QueryState'
@@ -15,8 +16,10 @@ export function MonitoringPage() {
       {query.isLoading ? <p className="text-muted">Loading monitoring data…</p> : query.isError ?
         <ErrorState title="Could not load monitoring" error={query.error} onRetry={() => void query.refetch()} /> : data && (
         <div className="space-y-5">
+          <Link to="/access-requests" className="inline-block text-sm font-semibold text-accent underline">Review Care Manager signups</Link>
+          <PatientScores datasets={data.datasets} />
           <section className="card-surface p-6">
-            <h2 className="font-heading text-lg font-semibold">Compare score groups</h2>
+            <h2 className="font-heading text-lg font-semibold">Compare recent runs across uploads</h2>
             <p className="mt-1 text-sm text-muted">Compare the two latest completed runs only when they use the same model and high-risk cut-off. Different patient groups can cause changes.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {[['Latest score run', data.latestDistribution], ['Previous matching score run', data.previousDistribution]].map(([label, entry]) => {

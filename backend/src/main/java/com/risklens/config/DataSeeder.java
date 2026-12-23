@@ -72,7 +72,9 @@ public class DataSeeder implements ApplicationRunner {
 
         if (properties.getDemoSeed().isEnabled()) {
             String demoPass = properties.getDemoSeed().getPassword();
-            seedUserIfMissing(org, "engineer@risklens.local", "Maya Patel", "data_engineer", demoPass);
+            if (!userRepository.existsByOrganizationIdAndRole(org.getId(), "data_engineer")) {
+                seedUserIfMissing(org, "example_name@dataengineer.com", "Maya Patel", "data_engineer", demoPass);
+            }
             seedUserIfMissing(org, "care@risklens.local", "Elena Rostova", "care_manager", demoPass);
             seedUserIfMissing(org, "care.alex@risklens.local", "Alex Rivera", "care_manager", demoPass);
         }
