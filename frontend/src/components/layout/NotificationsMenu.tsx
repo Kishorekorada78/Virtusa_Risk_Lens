@@ -31,7 +31,7 @@ export function TopBarNotifications() {
           </button>
         </DropdownMenuTrigger>
       </Tip>
-      <DropdownMenuContent align="end" sideOffset={8} className="workspace-floating-glass w-[min(22rem,calc(100vw-2rem))] p-0">
+      <DropdownMenuContent align="end" sideOffset={8} className="workspace-floating-glass w-[min(25rem,calc(100vw-2rem))] max-h-[min(36rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain p-0 [overflow-wrap:anywhere] [&_[role=menuitem]]:h-auto">
         {!enabled ? <DropdownMenuItem className="flex flex-col items-start gap-1 p-4" onSelect={() => navigate('/access-requests')}>
           <span className="font-semibold">Care Manager approvals</span>
           <span className="text-sm">{requests.isLoading ? 'Checking requests…' : requests.isError ? 'Open requests to retry' : pending + ' pending · Review requests'}</span>
@@ -39,25 +39,34 @@ export function TopBarNotifications() {
         <DropdownMenuItem className="p-4 font-semibold" onSelect={() => navigate('/received-scores')}>
           Received scores · {inbox.isError ? 'Open inbox to retry' : incoming.length + ' new'}
         </DropdownMenuItem>
-        {incoming.slice(0, 3).map(item => <DropdownMenuItem key={item.id} className="flex flex-col items-start px-4 py-2"
+        {incoming.slice(0, 3).map(item => <DropdownMenuItem key={item.id} className="flex flex-col items-start gap-1 px-4 py-2"
           onSelect={() => navigate('/received-scores?id=' + item.id)}>
           <span className="font-semibold">{item.dataset} · {item.scored} scores</span>
           <span className="text-xs text-muted">From {item.sender} · {formatDate(item.sentAt)}</span>
         </DropdownMenuItem>)}
-        <div className="border-b border-border/70 px-4 py-3">
+        <div className="mt-2 border-y border-border/70 bg-surface-2 px-4 py-3">
           <h2 className="text-sm font-semibold">High-score alerts</h2>
-          <p className="mt-0.5 text-xs text-muted">Records whose score moved into the high range</p>
+          <p className="mt-0.5 text-xs text-muted">Records with a high sample score</p>
         </div>
         {alerts.isLoading ? <p className="p-4 text-sm text-muted">Loading alerts…</p> :
           alerts.isError ? <p className="p-4 text-sm text-danger">Unable to load risk alerts.</p> :
-          alerts.data?.length ? <div className="max-h-80 overflow-y-auto p-1">
-            {alerts.data.map(a => <DropdownMenuItem key={a.id} className="flex flex-col items-start gap-1 p-3"
+          alerts.data?.length ? <div className="divide-y divide-border/70 px-1">
+            {alerts.data.map(a => <DropdownMenuItem key={a.id} className="flex flex-col items-stretch gap-1.5 p-3"
               onSelect={() => {
                 if (!a.read) markRead.mutate(a.id, { onError: e => toast.error(getErrorMessage(e, 'Could not mark alert read.')) })
                 navigate(`/member/${encodeURIComponent(a.memberId)}`)
               }}>
-              <span className="text-sm font-semibold">{!a.read ? '● ' : ''}Record {a.memberId} · sample score {a.score}/100</span>
-              <span className="text-xs text-muted">{a.previousScore == null ? 'No comparable prior score' : `Previously ${a.previousScore}/100`} · {formatDate(a.scoredAt)}</span>
+              <span className="flex items-start gap-2">
+                {!a.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"><span className="sr-only">Unread</span></span>}
+                <span className="min-w-0 flex-1 text-sm font-semibold leading-5">{a.memberId}</span>
+                <span className="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-semibold tabular-nums">
+                  <span className="sr-only">Sample score </span>{a.score}/100
+                </span>
+              </span>
+              <span className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-muted">
+                <span>{a.previousScore == null ? 'No previous score' : `Previously ${a.previousScore}/100`}</span>
+                <span>{formatDate(a.scoredAt)}</span>
+              </span>
             </DropdownMenuItem>)}
           </div> : <div className="flex items-center gap-2 p-4 text-sm text-muted"><CheckCircle2 className="h-4 w-4 text-primary" /> No new high-tier alerts.</div>}
         </>}
