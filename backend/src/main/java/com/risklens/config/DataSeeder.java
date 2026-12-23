@@ -59,6 +59,10 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (!properties.getDemoSeed().isEnabled()) {
+            syncInitialModelVersion();
+            return;
+        }
         OrganizationEntity org = organizationRepository.findBySlug("risklens-demo")
                 .orElseGet(() -> {
                     OrganizationEntity created = new OrganizationEntity();

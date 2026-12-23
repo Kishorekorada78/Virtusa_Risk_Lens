@@ -171,6 +171,7 @@ function WhyThisMember({ focusMemberId, showSample }: { focusMemberId: string; s
       </div>
       <p className="mt-1 text-xs text-muted">
         Highest sample score today: <strong className="text-foreground">{member.id}</strong>
+        <span className="block">{member.reportedConditions}</span>
       </p>
       {topReason && (
         <div className="mt-3 flex items-start gap-2.5 rounded-control border border-border bg-surface-2/50 p-3 text-xs leading-relaxed text-muted-strong dark:bg-surface-2/40 dark:text-muted">

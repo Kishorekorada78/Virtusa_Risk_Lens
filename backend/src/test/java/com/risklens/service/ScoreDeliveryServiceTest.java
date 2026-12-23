@@ -31,8 +31,15 @@ class ScoreDeliveryServiceTest {
         when(current.requireCurrentUser()).thenReturn(user("data_engineer", true));
         var active = user("care_manager", true);
         when(users.findByOrganizationIdAndRoleOrderByFullNameAsc(org.getId(), "care_manager"))
-                .thenReturn(List.of(active, user("care_manager", false)));
-        var options = service.managers(UUID.randomUUID());
+                .thenReturn(List.of(active, user("care_manager", true), user("care_manager", false)));
+        var dataset = new DatasetEntity();
+        dataset.setManagerId(active.getId());
+        var run = new ScoringRunEntity();
+        run.setOrganization(org);
+        run.setDataset(dataset);
+        UUID id = UUID.randomUUID();
+        when(runs.findById(id)).thenReturn(Optional.of(run));
+        var options = service.managers(id);
         assertEquals(1, options.size());
         assertEquals(active.getId(), options.get(0).id());
     }

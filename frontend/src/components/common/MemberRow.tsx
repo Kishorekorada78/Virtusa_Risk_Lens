@@ -27,7 +27,7 @@ export function MemberRow({
       </Avatar>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-foreground">{member.id}</span>
+          <span className="text-sm font-semibold text-foreground">{member.id}<span className="block text-xs font-normal text-muted">{member.reportedConditions}</span></span>
           <TierChip tier={member.tier} />
         </div>
         <div className="mt-1.5 flex items-center gap-2">

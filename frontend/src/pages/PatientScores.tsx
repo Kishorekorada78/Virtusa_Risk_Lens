@@ -14,7 +14,7 @@ export interface Scores {
   runId: string | null
   completedAt: string | null
   horizon: string | null
-  patients: { memberId: string; ageBand: string | null; visits90d: number; chronicCount: number; score: number; tier: string }[]
+  patients: { memberId: string; reportedConditions?: string | null; ageBand: string | null; visits90d: number; chronicCount: number; score: number; tier: string }[]
 }
 
 export function PatientScores({ datasets }: { datasets: Upload[] }) {
@@ -73,9 +73,9 @@ export function ScoreTable({ data }: { data: Scores }) {
       </select>
     </div>
     <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm">
-      <thead className="text-xs text-muted"><tr>{['Patient ID','Age band','ED visits (90 days)','Chronic conditions','Score / 100','Risk group'].map(label => <th className="pr-4 pb-2" key={label}>{label}</th>)}</tr></thead>
+      <thead className="text-xs text-muted"><tr>{['Patient ID','Reported conditions','Age band','ED visits (90 days)','Chronic conditions','Score / 100','Risk group'].map(label => <th className="pr-4 pb-2" key={label}>{label}</th>)}</tr></thead>
       <tbody>{matches.slice(start, start + 15).map(p => <tr key={p.memberId} className="border-t border-border/60">
-        <td className="py-3 pr-4 font-mono">{p.memberId}</td><td>{p.ageBand || '—'}</td><td>{p.visits90d}</td><td>{p.chronicCount}</td>
+        <td className="py-3 pr-4 font-mono">{p.memberId}</td><td className="pr-4">{p.reportedConditions || 'Not recorded'}</td><td>{p.ageBand || '—'}</td><td>{p.visits90d}</td><td>{p.chronicCount}</td>
         <td className="font-semibold">{p.score}</td><td className="capitalize">{p.tier}</td>
       </tr>)}</tbody>
     </table></div>

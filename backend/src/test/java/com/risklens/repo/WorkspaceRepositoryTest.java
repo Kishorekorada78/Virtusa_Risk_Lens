@@ -22,12 +22,12 @@ class WorkspaceRepositoryTest {
     void emptyWorkspaceQueriesAreScopedAndExecutable() {
         UUID org = UUID.randomUUID();
         var page = PageRequest.of(0, 20);
-        assertTrue(predictions.findByOrganizationIdAndMemberExternalMemberIdAndScoringRunStatusOrderByScoredAtDesc(
-                org, "M1", "completed", page).isEmpty());
+        assertTrue(predictions.findByOrganizationIdAndDatasetManagerIdAndMemberExternalMemberIdAndScoringRunStatusOrderByScoredAtDesc(
+                org, UUID.randomUUID(), "M1", "completed", page).isEmpty());
         assertNull(predictions.averageScore(UUID.randomUUID()));
         assertEquals(0, predictions.countByScoringRunId(UUID.randomUUID()));
         assertEquals(0, interventions.countAssignedMembers(org, java.util.List.of(UUID.randomUUID())));
-        assertTrue(interventions.findByOrganizationIdAndStatusOrderByDueDateAscCreatedAtDesc(org, "assigned", page).isEmpty());
+        assertTrue(interventions.findByOrganizationIdAndMemberDatasetManagerIdAndStatusOrderByDueDateAscCreatedAtDesc(org, UUID.randomUUID(), "assigned", page).isEmpty());
         assertTrue(runs.findByOrganizationIdAndStatusOrderByCompletedAtDesc(org, "completed", page).isEmpty());
         assertTrue(datasets.findByOrganizationIdOrderByCreatedAtDesc(org, page).isEmpty());
         assertFalse(reads.existsById(UUID.randomUUID()));

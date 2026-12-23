@@ -17,8 +17,9 @@ import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 
 /** "Member reasons" index: every member with their top reasons, linking to /member/:id. */
 export function MembersPage() {
+  const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
-  const { data, isFetching, isError, error, refetch } = useWorklist({ q, sort: 'score', page: 1, pageSize: 24 })
+  const { data, isFetching, isError, error, refetch } = useWorklist({ q, sort: 'score', page, pageSize: 24 })
 
   return (
     <PageTransition>
@@ -30,16 +31,16 @@ export function MembersPage() {
 
       <div className="mb-4 max-w-sm">
         <Label htmlFor="member-search" className="sr-only">
-          Search record code
+          Search record code or condition
         </Label>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
           <Input
             id="member-search"
-            placeholder="Search record code…"
+            placeholder="Search record code or condition…"
             className="pl-9"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setPage(1); setQ(e.target.value) }}
           />
         </div>
       </div>
@@ -83,7 +84,7 @@ export function MembersPage() {
                         <TierChip tier={m.tier} />
                       </div>
                       <p className="text-xs text-muted">
-                        {m.ageBand} · checked {formatDate(m.lastReviewedAt)}
+                        {m.reportedConditions} · {m.ageBand} · checked {formatDate(m.lastReviewedAt)}
                       </p>
                     </div>
                     <ChevronRight
@@ -115,6 +116,11 @@ export function MembersPage() {
               ))}
         </div>
       )}
+      {data && data.pageCount > 1 && <nav aria-label="Score reasons pages" className="mt-5 flex items-center justify-center gap-4">
+        <Button variant="secondary" disabled={isFetching || data.page <= 1} onClick={() => setPage(data.page - 1)}>Previous</Button>
+        <span>Page {data.page} of {data.pageCount}</span>
+        <Button variant="secondary" disabled={isFetching || data.page >= data.pageCount} onClick={() => setPage(data.page + 1)}>Next</Button>
+      </nav>}
     </PageTransition>
   )
 }

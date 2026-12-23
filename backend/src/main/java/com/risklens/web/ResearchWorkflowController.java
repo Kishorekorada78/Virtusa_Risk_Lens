@@ -25,8 +25,8 @@ public class ResearchWorkflowController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('DATA_ENGINEER')")
     public Run score(@RequestParam("file") MultipartFile file, @RequestParam("modelId") String modelId,
-                     @RequestParam("mapping") String mapping, @RequestParam("confirmed") boolean confirmed) {
-        return service.score(file, modelId, mapping, confirmed);
+                     @RequestParam("mapping") String mapping, @RequestParam("confirmed") boolean confirmed, @RequestParam("managerId") UUID managerId) {
+        return service.score(file, modelId, mapping, confirmed, managerId);
     }
 
     @GetMapping("/runs")

@@ -72,7 +72,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorDto> handleGeneric(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiErrorDto(
-                        ex.getMessage() != null ? ex.getMessage() : "Unexpected server error.",
+                        "Unexpected server error. Please retry or contact your administrator.",
                         "INTERNAL_ERROR",
                         500,
                         null,

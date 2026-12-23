@@ -44,10 +44,12 @@ public class ScoreDeliveryService {
 
     public List<Manager> managers(UUID runId) {
         var org = active("data_engineer").getOrganization();
+        var managerId = runs.findById(runId).filter(r -> org.getId().equals(r.getOrganization().getId()))
+                .map(r -> r.getDataset().getManagerId()).orElseThrow(this::missing);
         var sent = jdbc.queryForList("SELECT recipient_id FROM score_deliveries WHERE organization_id=? AND run_id=?",
                 UUID.class, org.getId(), runId);
         return users.findByOrganizationIdAndRoleOrderByFullNameAsc(org.getId(), "care_manager").stream()
-                .filter(UserEntity::isEnabled)
+                .filter(u -> u.isEnabled() && managerId.equals(u.getId()))
                 .map(u -> new Manager(u.getId(), u.getFullName(), u.getEmail(), org.getName(), sent.contains(u.getId())))
                 .toList();
     }
@@ -58,7 +60,8 @@ public class ScoreDeliveryService {
         int inserted = jdbc.update("""
                 INSERT INTO score_deliveries (id, organization_id, run_id, sender_id, recipient_id)
                 SELECT ?, r.organization_id, r.id, ?, u.id FROM scoring_runs r
-                JOIN users u ON u.organization_id = r.organization_id
+                JOIN datasets d ON d.id=r.dataset_id AND d.organization_id=r.organization_id
+                JOIN users u ON u.organization_id = r.organization_id AND u.id=d.manager_id
                 WHERE r.id = ? AND r.organization_id = ? AND r.status = 'completed' AND r.scored_count > 0
                   AND u.id = ? AND u.role = 'care_manager' AND u.enabled
                 ON CONFLICT (run_id, recipient_id) DO NOTHING
@@ -75,7 +78,7 @@ public class ScoreDeliveryService {
                 JOIN users u ON u.id=s.sender_id
                 JOIN scoring_runs r ON r.id=s.run_id AND r.organization_id=s.organization_id
                 JOIN datasets d ON d.id=r.dataset_id AND d.organization_id=s.organization_id
-                WHERE s.organization_id=? AND s.recipient_id=? AND r.status='completed'
+                WHERE s.organization_id=? AND s.recipient_id=? AND d.manager_id=s.recipient_id AND r.status='completed'
                 ORDER BY s.sent_at DESC
                 """, (rs, i) -> new Delivery(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                 rs.getString(4), rs.getTimestamp(5).toInstant(), rs.getInt(6), rs.getTimestamp(7) != null),
@@ -92,7 +95,7 @@ public class ScoreDeliveryService {
                 """, UUID.class, id, org, user.getId());
         if (ids.isEmpty()) throw missing();
         var run = runs.findById(ids.get(0)).filter(r -> "completed".equals(r.getStatus())
-                && org.equals(r.getOrganization().getId()) && org.equals(r.getDataset().getOrganization().getId()))
+                && user.getId().equals(r.getDataset().getManagerId()) && org.equals(r.getOrganization().getId()) && org.equals(r.getDataset().getOrganization().getId()))
                 .orElseThrow(this::missing);
         return insights.scoresForRun(run.getDataset().getId(), run);
     }

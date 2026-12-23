@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import runpy
+import numpy as np
 import pandas as pd
 import pytest
 from fastapi import HTTPException
@@ -18,9 +20,23 @@ from app.main import (
 from app.schema import MappingSuggestRequest, PredictBatchRequest, ValidateRequest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-CUSTOMER_A = REPO_ROOT / "data" / "demo" / "customer_a.csv"
-CUSTOMER_B = REPO_ROOT / "data" / "demo" / "customer_b.csv"
-CUSTOMER_INVALID = REPO_ROOT / "data" / "demo" / "customer_invalid.csv"
+
+@pytest.fixture(scope="module")
+def demo_files(tmp_path_factory):
+    """Use the original sample generator without relying on a local Downloads folder."""
+    directory = tmp_path_factory.mktemp("risklens_demo")
+    generator = runpy.run_path(str(REPO_ROOT / "scripts" / "generate_synthetic_data.py"))
+    cohort = generator["_generate_cohort"]
+    for name, seed, count, prefix, transform in [
+        ("a", 101, 500, "MBR-A", None),
+        ("b", 202, 500, "MBR-B", "_to_customer_b_schema"),
+        ("invalid", 303, 18, "MBR-ERR", "_build_invalid_dataset"),
+    ]:
+        frame = cohort(np.random.default_rng(seed), n=count, id_prefix=prefix, include_target=False)
+        if transform:
+            frame = generator[transform](frame)
+        frame.to_csv(directory / f"customer_{name}.csv", index=False)
+    return directory
 
 
 def _ensure_loaded() -> None:
@@ -48,9 +64,9 @@ def test_model_info_and_evaluation():
     assert len(ev["caughtCurve"]) > 0
 
 
-def test_mapping_suggest_for_customer_b():
+def test_mapping_suggest_for_customer_b(demo_files):
     _ensure_loaded()
-    headers = list(pd.read_csv(CUSTOMER_B, nrows=1).columns)
+    headers = list(pd.read_csv(demo_files / "customer_b.csv", nrows=1).columns)
     res = ml_mapping_suggest(MappingSuggestRequest(headers=headers))
     assert res.missingRequiredTargets == []
     by_source = {s.source: s.target for s in res.suggestions}
@@ -59,9 +75,9 @@ def test_mapping_suggest_for_customer_b():
     assert by_source["er_visits_90d"] == "ed_visits_90d"
 
 
-def test_validate_quarantines_invalid_rows():
+def test_validate_quarantines_invalid_rows(demo_files):
     _ensure_loaded()
-    df = pd.read_csv(CUSTOMER_INVALID, keep_default_na=False)
+    df = pd.read_csv(demo_files / "customer_invalid.csv", keep_default_na=False)
     res = ml_validate(ValidateRequest(rows=df.to_dict(orient="records"), mappings={}))
     assert res.allPassed is False
     assert res.quality.quarantinedRowCount >= 8
@@ -71,8 +87,8 @@ def test_validate_quarantines_invalid_rows():
     assert "UNSUPPORTED_CATEGORY" in codes
 
 
-def test_validation_summary_omits_row_copies():
-    df = pd.read_csv(CUSTOMER_INVALID, keep_default_na=False)
+def test_validation_summary_omits_row_copies(demo_files):
+    df = pd.read_csv(demo_files / "customer_invalid.csv", keep_default_na=False)
     rows = df.to_dict(orient="records")
     full = ml_validate(ValidateRequest(rows=rows))
     summary = ml_validate(ValidateRequest(rows=rows, summaryOnly=True))
@@ -82,9 +98,9 @@ def test_validation_summary_omits_row_copies():
     assert summary.quarantinedRows == []
 
 
-def test_predict_batch_is_deterministic_and_calibrated():
+def test_predict_batch_is_deterministic_and_calibrated(demo_files):
     _ensure_loaded()
-    df = pd.read_csv(CUSTOMER_A, keep_default_na=False).head(10)
+    df = pd.read_csv(demo_files / "customer_a.csv", keep_default_na=False).head(10)
     val = ml_validate(ValidateRequest(rows=df.to_dict(orient="records"), mappings={}))
     assert val.allPassed is True
 
@@ -98,9 +114,9 @@ def test_predict_batch_is_deterministic_and_calibrated():
         assert len(pred.reasons) > 0
 
 
-def test_predict_batch_rejects_invalid_thresholds():
+def test_predict_batch_rejects_invalid_thresholds(demo_files):
     _ensure_loaded()
-    df = pd.read_csv(CUSTOMER_A, keep_default_na=False).head(2)
+    df = pd.read_csv(demo_files / "customer_a.csv", keep_default_na=False).head(2)
     val = ml_validate(ValidateRequest(rows=df.to_dict(orient="records"), mappings={}))
     with pytest.raises(HTTPException) as exc:
         ml_predict_batch(PredictBatchRequest(rows=val.validRows, highThreshold=40, mediumThreshold=50))

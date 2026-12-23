@@ -254,11 +254,22 @@ class MappingServiceTest {
         when(memberRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
         when(worklistService.getPipeline()).thenReturn(new PipelineStateDto(List.of(), Instant.now().toString(), "customer_a.csv", "production"));
 
+        when(scoringRunRepository.deliverToWard(any(), any(), any(), any())).thenReturn(1);
         PipelineStateDto state = mappingService.approveMappingAndScore("ds-0001");
         assertEquals("customer_a.csv", state.datasetName());
         assertEquals("scored", dataset.getStatus());
         verify(memberRepository).saveAll(anyList());
         verify(riskPredictionRepository).saveAll(anyList());
         verify(scoringRunRepository, atLeastOnce()).save(argThat(run -> "completed".equals(run.getStatus())));
+    }
+
+    @Test
+    void displaysOnlyReportedConditionsAndHandlesMissingType() {
+        var mapping = java.util.Map.of("diabetes", "dm", "hypertension", "bp");
+        assertEquals("Type 1 diabetes", MappingService.reportedConditions(java.util.Map.of("dm","1","diabetes_type","T1"),mapping));
+        assertEquals("Type 2 diabetes, High blood pressure", MappingService.reportedConditions(
+                java.util.Map.of("dm","1","diabetes_type","T2","bp","1"),mapping));
+        assertEquals("Diabetes (type unspecified)", MappingService.reportedConditions(java.util.Map.of("dm","1"),mapping));
+        assertEquals("Check diabetes details", MappingService.reportedConditions(java.util.Map.of("dm","0","diabetes_type","T2"),mapping));
     }
 }

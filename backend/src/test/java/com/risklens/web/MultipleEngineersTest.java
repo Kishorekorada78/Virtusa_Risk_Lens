@@ -16,17 +16,20 @@ class MultipleEngineersTest {
     @Mock PasswordEncoder encoder;
     @InjectMocks AuthController controller;
 
-    @Test void twoEngineersSameOrganization() throws Exception {
+    @Test void rejectsSecondEngineerInSameOrganization() throws Exception {
         try (var mocks = MockitoAnnotations.openMocks(this)) {
             var org = new OrganizationEntity();
             org.setId(UUID.randomUUID());
             org.setName("Demo");
             when(organizations.findBySlug("demo")).thenReturn(Optional.of(org));
-            for (String email : List.of("one@dataengineer.com", "two@dataengineer.com")) {
-                var request = new RegisterRequest("Demo Staff", email, "Demo", "DemoOnly123!", "data_engineer", null);
-                assertEquals(201, controller.register(request).getStatusCode().value());
-            }
-            verify(users, times(2)).save(argThat(u -> u.getOrganization() == org && "data_engineer".equals(u.getRole())));
+            when(users.existsByOrganizationIdAndRole(org.getId(), "data_engineer")).thenReturn(false, true);
+            var first = new RegisterRequest("First", "one@dataengineer.com", "Demo", "DemoOnly123!", "data_engineer", null);
+            var next = new RegisterRequest("Second", "two@dataengineer.com", " DEMO ", "DemoOnly123!", "data_engineer", null);
+            assertEquals(201, controller.register(first).getStatusCode().value());
+            var conflict = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                    () -> controller.register(next));
+            assertEquals(409, conflict.getStatusCode().value());
+            verify(users, times(1)).saveAndFlush(argThat(u -> u.getOrganization() == org && "data_engineer".equals(u.getRole())));
         }
     }
 }

@@ -8,8 +8,8 @@ import { formatDateTime } from '@/lib/format'
 import { ScoreTable, type Scores } from './PatientScores'
 
 function download(data: Scores) {
-  const rows = [['patient_id', 'age_band', 'ed_visits_90d', 'chronic_condition_count', 'risk_score', 'risk_group', 'horizon'],
-    ...data.patients.map(p => [p.memberId, p.ageBand, p.visits90d, p.chronicCount, p.score, p.tier, data.horizon])]
+  const rows = [['patient_id', 'reported_conditions', 'age_band', 'ed_visits_90d', 'chronic_condition_count', 'risk_score', 'risk_group', 'horizon'],
+    ...data.patients.map(p => [p.memberId, p.reportedConditions, p.ageBand, p.visits90d, p.chronicCount, p.score, p.tier, data.horizon])]
   const csv = rows.map(row => row.map(value => {
     const text = String(value ?? '')
     const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text

@@ -103,4 +103,8 @@ public class UserEntity {
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
+
+    private Integer ward;
+    public Integer getWard() { return ward; }
+    public void setWard(Integer ward) { this.ward = ward; }
 }

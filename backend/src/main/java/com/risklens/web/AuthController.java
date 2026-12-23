@@ -141,6 +141,9 @@ public class AuthController {
         OrganizationEntity org = organizationRepository.findBySlug(organizationSlug).orElse(null);
         if ("data_engineer".equals(requestedRole)) {
             if (org == null) {
+                org = organizationRepository.findByNameIgnoreCase(organizationName).stream().findFirst().orElse(null);
+            }
+            if (org == null) {
                 org = new OrganizationEntity();
                 org.setId(UUID.randomUUID());
                 org.setName(organizationName);
@@ -149,6 +152,8 @@ public class AuthController {
                 org = organizationRepository.save(org);
             } else if (!org.getName().equalsIgnoreCase(organizationName)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "An organization with a similar name already exists. Contact its Data Engineer.");
+            } else if (userRepository.existsByOrganizationIdAndRole(org.getId(), "data_engineer")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This organization already has a Data Engineer.");
             }
         } else {
             // Older organizations may have a slug unrelated to their display name.
@@ -182,7 +187,11 @@ public class AuthController {
         user.setRole(requestedRole);
         user.setEnabled(true);
         user.setCreatedAt(Instant.now());
-        userRepository.save(user);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The email or organization is already registered.");
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(user));
     }

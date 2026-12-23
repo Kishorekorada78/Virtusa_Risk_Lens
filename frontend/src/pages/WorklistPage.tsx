@@ -1,3 +1,4 @@
+import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -222,7 +223,7 @@ export function WorklistPage() {
                                 <Avatar>
                                   <AvatarFallback>{initialsOf(m.id)}</AvatarFallback>
                                 </Avatar>
-                                <span className="font-semibold text-foreground">{m.id}</span>
+                                <span className="font-semibold text-foreground">{m.id}<span className="block text-xs font-normal text-muted">{m.reportedConditions}</span></span>
                               </span>
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-muted">{m.ageBand}</TableCell>
@@ -327,6 +328,7 @@ export function WorklistPage() {
                                 Record {selected.id}
                   <SheetDescription className="mt-0.5 flex flex-wrap gap-x-3">
                     <span className="tabular-nums">Age {selected.ageBand}</span>
+                    <span>{selected.reportedConditions}</span>
                     <span className="tabular-nums">Score {selected.riskScore}</span>
                     {(IS_MOCK_MODE || selected.dataSource === 'sample') && <span>Sample data</span>}
                   </SheetDescription>
@@ -351,7 +353,7 @@ export function WorklistPage() {
             </div>
 
             <p className="mt-5 rounded-control bg-surface-2 p-3 text-xs leading-relaxed text-muted-strong dark:text-muted">
-              {selected.summary}
+              {clinicalReasonLabel(selected.summary)}
             </p>
 
             <div className="mt-6 flex flex-col gap-3">

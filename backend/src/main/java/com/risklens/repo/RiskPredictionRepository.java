@@ -18,8 +18,8 @@ public interface RiskPredictionRepository extends JpaRepository<RiskPredictionEn
     Optional<RiskPredictionEntity> findByScoringRunIdAndMemberId(UUID scoringRunId, UUID memberId);
     Optional<RiskPredictionEntity> findFirstByOrganizationIdAndMemberIdOrderByScoredAtDesc(UUID organizationId, UUID memberId);
     @EntityGraph(attributePaths = {"member", "modelVersion"})
-    List<RiskPredictionEntity> findByOrganizationIdAndMemberExternalMemberIdAndScoringRunStatusOrderByScoredAtDesc(
-            UUID organizationId, String externalMemberId, String status, Pageable pageable);
+    List<RiskPredictionEntity> findByOrganizationIdAndDatasetManagerIdAndMemberExternalMemberIdAndScoringRunStatusOrderByScoredAtDesc(
+            UUID organizationId, UUID managerId, String externalMemberId, String status, Pageable pageable);
     long countByScoringRunId(UUID runId);
     long countByScoringRunIdAndTier(UUID runId, String tier);
     @Query("select avg(p.riskScore) from RiskPredictionEntity p where p.scoringRun.id = :run")

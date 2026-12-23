@@ -137,7 +137,7 @@ public class DatasetService {
             String name,
             String customer,
             String description,
-            String effectiveDate
+            String effectiveDate, UUID managerId
     ) {
         UserEntity user = currentUserService.requireCurrentUser();
         OrganizationEntity org = user.getOrganization();
@@ -172,6 +172,8 @@ public class DatasetService {
         dataset.setName(name != null && !name.isBlank() ? name.trim() : parsed.safeFilename());
         dataset.setOriginalFilename(parsed.safeFilename());
         dataset.setCustomerName(customer != null && !customer.isBlank() ? customer.trim() : null);
+        currentUserService.checkManager(managerId);
+        dataset.setManagerId(managerId);
         dataset.setDescription(description != null && !description.isBlank() ? description.trim() : null);
         if (effectiveDate != null && !effectiveDate.isBlank()) {
             try {

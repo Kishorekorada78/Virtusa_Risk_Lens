@@ -213,7 +213,7 @@ export function MemberPage() {
 
       <PageHeader
         title={`Record ${member.id}`}
-        description={`${member.ageBand}, ${member.visitCount90d} emergency visits in the past 90 days, ${member.chronicCount} long-term health conditions on file`}
+        description={`${member.reportedConditions || "Conditions not recorded"} · ${member.ageBand}, ${member.visitCount90d} emergency visits in the past 90 days, ${member.chronicCount} long-term health conditions on file`}
         dataSource={member.dataSource}
       />
 
@@ -312,6 +312,10 @@ export function MemberPage() {
             <h2 className="font-heading text-base font-semibold">Health details</h2>
             <dl className="mt-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between rounded-control border border-border bg-surface-2/60 px-3.5 py-2.5 text-sm">
+                <dt className="text-muted">Reported conditions</dt>
+                <dd className="font-semibold text-foreground">{member.reportedConditions || 'Not recorded'}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
                 <dt className="text-muted">Age group</dt>
                 <dd className="font-semibold text-foreground">{member.ageBand}</dd>
               </div>

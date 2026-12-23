@@ -25,9 +25,15 @@ export function SendScores({ runId, count }: { runId: string; count: number }) {
     onError: e => toast.error(getErrorMessage(e, 'Could not send scores.')),
     onSettled: () => managers.refetch(),
   })
+  const delivered = managers.data?.find(manager => manager.sent)
+  if (delivered && !managers.isError) return <div className="rounded-xl border border-border p-4 space-y-2">
+    <h3 className="font-semibold">Ward delivery complete</h3>
+    <p className="text-sm">Sent to {delivered.name} · {delivered.organization}</p>
+    <p className="text-sm text-muted">All {count} scores are in the assigned Care Manager’s inbox.</p>
+  </div>
   return <div className="rounded-xl border border-border p-4 space-y-3">
-    <h3 className="font-semibold">Send to Care Manager</h3>
-    <p className="text-sm text-muted">{user?.org} · Shares all {count} scored patients in this run, including rows hidden by filters.</p>
+    <h3 className="font-semibold">Ward delivery</h3>
+    <p className="text-sm text-muted">{user?.org} · All {count} scores go to the assigned ward.</p>
     {managers.isError ? <ErrorState title="Could not load Care Managers" error={managers.error} onRetry={() => void managers.refetch()} /> :
       managers.isLoading ? <p>Loading Care Managers…</p> : !managers.data?.length ?
       <p className="text-sm">No active Care Managers. <Link to="/access-requests" className="text-accent underline">Review signup requests</Link></p> :

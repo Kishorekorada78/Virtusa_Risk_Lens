@@ -64,7 +64,8 @@ public class ResearchWorkflowService {
     }
 
     @Transactional
-    public Run score(MultipartFile file, String modelId, String mappingJson, boolean confirmed) {
+    public Run score(MultipartFile file, String modelId, String mappingJson, boolean confirmed, UUID managerId) {
+        current.checkManager(managerId);
         if (!MODELS.contains(modelId == null ? "" : modelId)) throw bad("Choose a supported disease cohort.");
         if (!confirmed) throw bad("Confirm that all encounters meet the selected cohort and discharge criteria.");
         var parsed = parse(file);
@@ -140,8 +141,8 @@ public class ResearchWorkflowService {
         UserEntity user = current.requireCurrentUser();
         UUID id = UUID.randomUUID();
         Instant now = Instant.now();
-        db.update("INSERT INTO research_runs(id, organization_id, created_by, model_id, model_version, row_count, created_at) VALUES (?,?,?,?,?,?,?)",
-                id, user.getOrganization().getId(), user.getId(), modelId, version, scored.size(), java.sql.Timestamp.from(now));
+        db.update("INSERT INTO research_runs(id, organization_id, created_by, model_id, model_version, row_count, created_at, manager_id) VALUES (?,?,?,?,?,?,?,?)",
+                id, user.getOrganization().getId(), user.getId(), modelId, version, scored.size(), java.sql.Timestamp.from(now), managerId);
         db.batchUpdate("INSERT INTO research_estimates(id, run_id, member_ref, score, probability, factors_json) VALUES (?,?,?,?,?,?)",
                 scored, 250, (statement, row) -> {
                     statement.setObject(1, UUID.randomUUID());
@@ -157,18 +158,20 @@ public class ResearchWorkflowService {
 
     @Transactional(readOnly = true)
     public List<Run> runs() {
-        UUID org = current.requireCurrentOrg().getId();
-        return db.query("SELECT * FROM research_runs WHERE organization_id=? ORDER BY created_at DESC LIMIT 50", (rs, n) ->
+        UserEntity viewer = current.requireCurrentUser();
+        UUID org = viewer.getOrganization().getId();
+        return db.query("SELECT * FROM research_runs WHERE organization_id=? AND (? OR manager_id=?) ORDER BY created_at DESC LIMIT 50", (rs, n) ->
                 new Run(rs.getObject("id", UUID.class), rs.getString("model_id"), rs.getString("model_version"),
-                        rs.getInt("row_count"), rs.getTimestamp("created_at").toInstant()), org);
+                        rs.getInt("row_count"), rs.getTimestamp("created_at").toInstant()), org, "data_engineer".equals(viewer.getRole()), viewer.getId());
     }
 
     @Transactional(readOnly = true)
     public RunDetail detail(UUID id) {
-        UUID org = current.requireCurrentOrg().getId();
-        List<Run> runs = db.query("SELECT * FROM research_runs WHERE id=? AND organization_id=?", (rs, n) ->
+        UserEntity viewer = current.requireCurrentUser();
+        UUID org = viewer.getOrganization().getId();
+        List<Run> runs = db.query("SELECT * FROM research_runs WHERE id=? AND organization_id=? AND (? OR manager_id=?)", (rs, n) ->
                 new Run(rs.getObject("id", UUID.class), rs.getString("model_id"), rs.getString("model_version"),
-                        rs.getInt("row_count"), rs.getTimestamp("created_at").toInstant()), id, org);
+                        rs.getInt("row_count"), rs.getTimestamp("created_at").toInstant()), id, org, "data_engineer".equals(viewer.getRole()), viewer.getId());
         if (runs.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Research run not found.");
         List<Estimate> estimates = db.query("SELECT * FROM research_estimates WHERE run_id=? ORDER BY score DESC, member_ref", (rs, n) -> {
             try {
@@ -184,10 +187,10 @@ public class ResearchWorkflowService {
     @Transactional
     public void review(UUID id) {
         UserEntity user = current.requireCurrentUser();
-        int updated = db.update("UPDATE research_estimates SET reviewed_at=?, reviewed_by=? WHERE id=? AND run_id IN (SELECT id FROM research_runs WHERE organization_id=?) AND reviewed_at IS NULL",
-                java.sql.Timestamp.from(Instant.now()), user.getId(), id, user.getOrganization().getId());
+        int updated = db.update("UPDATE research_estimates SET reviewed_at=?, reviewed_by=? WHERE id=? AND run_id IN (SELECT id FROM research_runs WHERE organization_id=? AND manager_id=?) AND reviewed_at IS NULL",
+                java.sql.Timestamp.from(Instant.now()), user.getId(), id, user.getOrganization().getId(), user.getId());
         if (updated == 0) {
-            Integer count = db.queryForObject("SELECT COUNT(*) FROM research_estimates e JOIN research_runs r ON r.id=e.run_id WHERE e.id=? AND r.organization_id=?", Integer.class, id, user.getOrganization().getId());
+            Integer count = db.queryForObject("SELECT COUNT(*) FROM research_estimates e JOIN research_runs r ON r.id=e.run_id WHERE e.id=? AND r.organization_id=? AND r.manager_id=?", Integer.class, id, user.getOrganization().getId(), user.getId());
             if (count == null || count == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Research estimate not found.");
             return;
         }
@@ -198,7 +201,7 @@ public class ResearchWorkflowService {
     public int reviewAll(UUID runId) {
         UserEntity user = current.requireCurrentUser();
         UUID orgId = user.getOrganization().getId();
-        Integer exists = db.queryForObject("SELECT COUNT(*) FROM research_runs WHERE id=? AND organization_id=?", Integer.class, runId, orgId);
+        Integer exists = db.queryForObject("SELECT COUNT(*) FROM research_runs WHERE id=? AND organization_id=? AND manager_id=?", Integer.class, runId, orgId, user.getId());
         if (exists == null || exists == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Research run not found.");
         int updated = db.update("UPDATE research_estimates SET reviewed_at=?, reviewed_by=? WHERE run_id=? AND reviewed_at IS NULL",
                 java.sql.Timestamp.from(Instant.now()), user.getId(), runId);

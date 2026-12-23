@@ -22,4 +22,7 @@ public interface MemberRepository extends JpaRepository<MemberEntity, UUID> {
     Optional<MemberEntity> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
     List<MemberEntity> findByOrganizationIdAndDatasetId(UUID organizationId, UUID datasetId);
+
+    Optional<MemberEntity> findFirstByOrganizationIdAndDatasetManagerIdAndExternalMemberIdOrderByUpdatedAtDesc(
+            UUID organizationId, UUID managerId, String externalId);
 }

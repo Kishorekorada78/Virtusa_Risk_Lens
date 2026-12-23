@@ -112,6 +112,7 @@ public final class ApiDtos {
     public record MemberDetailDto(
             String id,
             String ageBand,
+            String reportedConditions,
             String tier,
             int riskScore,
             List<Integer> scoreTrend,
@@ -135,6 +136,7 @@ public final class ApiDtos {
     public record MemberPreviewDto(
             String id,
             String ageBand,
+            String reportedConditions,
             String tier,
             int riskScore,
             List<Integer> scoreTrend,

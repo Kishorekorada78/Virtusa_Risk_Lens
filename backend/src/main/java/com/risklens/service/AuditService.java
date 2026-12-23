@@ -27,6 +27,7 @@ public class AuditService {
         event.setEventCode("AUD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         event.setAction(action);
         event.setTitle(title);
+        event.setActorId(actor == null ? null : actor.getId());
         event.setActorName(actor != null ? actor.getFullName() : "System");
         event.setActorRole(actor != null ? actor.getRole() : "data_engineer");
         event.setDetail(detail);

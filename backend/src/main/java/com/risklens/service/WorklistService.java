@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.risklens.domain.AuditEventEntity;
 import com.risklens.domain.ColumnMappingEntity;
 import com.risklens.domain.DatasetEntity;
+import org.springframework.data.domain.PageRequest;
 import com.risklens.domain.InterventionEntity;
 import com.risklens.domain.MemberEntity;
 import com.risklens.domain.MemberNoteEntity;
@@ -118,8 +119,10 @@ public class WorklistService {
     @Transactional(readOnly = true)
     public PipelineStateDto getPipeline() {
         OrganizationEntity org = currentUserService.requireCurrentOrg();
-        DatasetEntity latestDataset = datasetRepository.findFirstByOrganizationIdOrderByCreatedAtDesc(org.getId()).orElse(null);
-        ScoringRunEntity latestRun = scoringRunRepository.findFirstByOrganizationIdAndStatusOrderByCompletedAtDesc(org.getId(), "completed").orElse(null);
+        ScoringRunEntity latestRun = visibleRun(org);
+        DatasetEntity latestDataset = "care_manager".equals(currentUserService.requireCurrentUser().getRole())
+                ? (latestRun == null ? null : latestRun.getDataset())
+                : datasetRepository.findFirstByOrganizationIdOrderByCreatedAtDesc(org.getId()).orElse(null);
 
         if (latestDataset == null) {
             return new PipelineStateDto(
@@ -185,9 +188,7 @@ public class WorklistService {
     @Transactional(readOnly = true)
     public HomeStatsDto getHomeStats() {
         OrganizationEntity org = currentUserService.requireCurrentOrg();
-        ScoringRunEntity latestRun = scoringRunRepository
-                .findFirstByOrganizationIdAndStatusOrderByCompletedAtDesc(org.getId(), "completed")
-                .orElse(null);
+        ScoringRunEntity latestRun = visibleRun(org);
 
         List<RiskPredictionEntity> predictions = latestRun != null
                 ? riskPredictionRepository.findByScoringRunIdOrderByRiskScoreDesc(latestRun.getId())
@@ -238,7 +239,7 @@ public class WorklistService {
                         "Records checked",
                         reviewedCount,
                         null,
-                        predictions.isEmpty() ? "No records to check" : Math.round((reviewedCount * 100.0) / predictions.size()) + "% checked",
+                        predictions.isEmpty() ? "No records to check" : reviewedCount + " of " + predictions.size() + " checked",
                         List.of(0.0, (double) reviewedCount)
                 ),
                 new StatCardDto(
@@ -260,7 +261,7 @@ public class WorklistService {
                     int score = p.getRiskScore();
                     return new MemberPreviewDto(
                             m.getExternalMemberId(),
-                            m.getAgeBand(),
+                            m.getAgeBand(), m.getReportedConditions(),
                             p.getTier(),
                             score,
                             List.of(score),
@@ -280,6 +281,7 @@ public class WorklistService {
         List<ApprovalFeedItemDto> approvals = columnMappingRepository
                 .findTop6ByDatasetOrganizationIdAndApprovedTrueOrderByApprovedAtDesc(org.getId())
                 .stream()
+                .filter(m -> latestRun != null && latestRun.getDataset().getId().equals(m.getDataset().getId()))
                 .map(m -> new ApprovalFeedItemDto(
                         m.getId().toString(),
                         m.getSourceColumn() + " → " + m.getTargetField(),
@@ -326,9 +328,7 @@ public class WorklistService {
             int pageSize
     ) {
         OrganizationEntity org = currentUserService.requireCurrentOrg();
-        ScoringRunEntity latestRun = scoringRunRepository
-                .findFirstByOrganizationIdAndStatusOrderByCompletedAtDesc(org.getId(), "completed")
-                .orElse(null);
+        ScoringRunEntity latestRun = visibleRun(org);
 
         if (latestRun == null) {
             return new PagedDto<>(List.of(), 0, Math.max(1, page), 1);
@@ -361,7 +361,7 @@ public class WorklistService {
                 if ("new".equals(status) && (hasOutreach || hasReviewed)) continue;
             }
             if (!query.isEmpty()) {
-                String hay = (m.getExternalMemberId() + " " + p.getSummary() + " " + m.getAgeBand()).toLowerCase(Locale.ROOT);
+                String hay = (m.getExternalMemberId() + " " + p.getSummary() + " " + m.getAgeBand() + " " + m.getReportedConditions()).toLowerCase(Locale.ROOT);
                 if (!hay.contains(query)) continue;
             }
             filtered.add(p);
@@ -435,6 +435,8 @@ public class WorklistService {
         OrganizationEntity org = user.getOrganization();
         MemberEntity member = resolveMember(org, memberId);
 
+        if (!user.getFullName().equals(plan.owner().trim()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose your ward’s Care Manager.");
         LocalDate due;
         try {
             due = LocalDate.parse(plan.dueDate().trim());
@@ -496,11 +498,7 @@ public class WorklistService {
 
     @Transactional(readOnly = true)
     public List<String> listCareManagers() {
-        OrganizationEntity org = currentUserService.requireCurrentOrg();
-        return userRepository.findByOrganizationIdAndRoleOrderByFullNameAsc(org.getId(), "care_manager")
-                .stream()
-                .map(UserEntity::getFullName)
-                .toList();
+        return List.of(currentUserService.requireCurrentUser().getFullName());
     }
 
     @Transactional(readOnly = true)
@@ -512,9 +510,7 @@ public class WorklistService {
     public EvidenceReportDto getEvidence() {
         OrganizationEntity org = currentUserService.requireCurrentOrg();
         Map<String, Object> eval = fetchEvaluationMap();
-        ScoringRunEntity latestRun = scoringRunRepository
-                .findFirstByOrganizationIdAndStatusOrderByCompletedAtDesc(org.getId(), "completed")
-                .orElse(null);
+        ScoringRunEntity latestRun = visibleRun(org);
         return buildEvidenceReport(eval, latestRun);
     }
 
@@ -609,8 +605,12 @@ public class WorklistService {
 
     @Transactional(readOnly = true)
     public List<AuditEntryDto> listAudit() {
-        OrganizationEntity org = currentUserService.requireCurrentOrg();
-        return auditEventRepository.findByOrganizationIdOrderByCreatedAtDesc(org.getId())
+        var viewer = currentUserService.requireCurrentUser();
+        var orgId = viewer.getOrganization().getId();
+        var events = "data_engineer".equals(viewer.getRole())
+                ? auditEventRepository.findByOrganizationIdOrderByCreatedAtDesc(orgId)
+                : auditEventRepository.findByOrganizationIdAndActorIdOrderByCreatedAtDesc(orgId, viewer.getId());
+        return events
                 .stream()
                 .map(e -> new AuditEntryDto(
                         e.getEventCode(),
@@ -642,9 +642,7 @@ public class WorklistService {
     }
 
     private MemberEntity resolveMember(OrganizationEntity org, String idOrExternal) {
-        ScoringRunEntity latestRun = scoringRunRepository
-                .findFirstByOrganizationIdAndStatusOrderByCompletedAtDesc(org.getId(), "completed")
-                .orElse(null);
+        ScoringRunEntity latestRun = visibleRun(org);
 
         if (latestRun != null) {
             var inLatest = memberRepository.findByOrganizationIdAndDatasetIdAndExternalMemberId(
@@ -660,18 +658,17 @@ public class WorklistService {
         try {
             UUID uuid = UUID.fromString(idOrExternal);
             return memberRepository.findByIdAndOrganizationId(uuid, org.getId())
+                    .filter(m -> currentUserService.requireCurrentUser().getId().equals(m.getDataset().getManagerId()))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found: " + idOrExternal));
         } catch (IllegalArgumentException ignored) {
-            return memberRepository.findFirstByOrganizationIdAndExternalMemberIdOrderByUpdatedAtDesc(org.getId(), idOrExternal)
+            return memberRepository.findFirstByOrganizationIdAndDatasetManagerIdAndExternalMemberIdOrderByUpdatedAtDesc(org.getId(), currentUserService.requireCurrentUser().getId(), idOrExternal)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found: " + idOrExternal));
         }
     }
 
     private MemberDetailDto buildMemberDetail(OrganizationEntity org, String memberId) {
         MemberEntity member = resolveMember(org, memberId);
-        ScoringRunEntity latestRun = scoringRunRepository
-                .findFirstByOrganizationIdAndStatusOrderByCompletedAtDesc(org.getId(), "completed")
-                .orElse(null);
+        ScoringRunEntity latestRun = visibleRun(org);
 
         RiskPredictionEntity pred = null;
         int rank = 1;
@@ -725,7 +722,7 @@ public class WorklistService {
 
         return new MemberDetailDto(
                 m.getExternalMemberId(),
-                m.getAgeBand(),
+                m.getAgeBand(), m.getReportedConditions(),
                 p.getTier(),
                 score,
                 List.of(score),
@@ -843,5 +840,14 @@ public class WorklistService {
 
     private static int asInt(Object obj, int fallback) {
         return obj instanceof Number n ? n.intValue() : fallback;
+    }
+
+    private ScoringRunEntity visibleRun(OrganizationEntity org) {
+        var viewer = currentUserService.requireCurrentUser();
+        if ("data_engineer".equals(viewer.getRole()))
+            return scoringRunRepository.findFirstByOrganizationIdAndStatusOrderByCompletedAtDesc(org.getId(), "completed").orElse(null);
+        return scoringRunRepository.findByOrganizationIdAndDatasetManagerIdAndStatusOrderByCompletedAtDesc(
+                org.getId(), viewer.getId(), "completed", PageRequest.of(0, 1))
+                .stream().findFirst().orElse(null);
     }
 }

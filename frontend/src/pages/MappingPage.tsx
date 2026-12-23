@@ -111,10 +111,10 @@ function FieldRow({
             </Badge>
           )}
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-muted">{restored ? 'The column name matches this model input.' : clinicalReasonLabel(field.description)}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{field.source === 'diabetes_type' && excluded ? 'Shown on the patient record. This column does not change the score.' : restored ? 'The column name matches this model input.' : clinicalReasonLabel(field.description)}</p>
         <p className="mt-1 text-[11px] text-muted">File column: <code>{field.source}</code> · Current selection: <code>{field.target}</code></p>
       </div>
-      {excluded ? <span className="text-xs font-medium text-muted">Excluded from scoring</span> : (
+      {excluded ? <span className="text-xs font-medium text-muted">{field.source === 'diabetes_type' ? 'Display only' : 'Excluded from scoring'}</span> : (
       <div className="flex items-center gap-3">
         <span
           className={cn(
@@ -271,7 +271,7 @@ export function MappingPage() {
                 <p className="mb-3 text-sm">Exact matches found for {exactMatches.map(f => f.source).join(', ')}.</p>
                 <Button type="button" disabled={restoring || approveField.isPending || updateField.isPending}
                   onClick={() => void restoreExact()}>
-                  {restoring ? 'Saving matches�' : 'Restore and confirm exact matches'}
+                  {restoring ? 'Saving matches…' : 'Restore and confirm exact matches'}
                 </Button>
               </div>
             )}

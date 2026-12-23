@@ -34,6 +34,8 @@ export function RegisterPage() {
     handleSubmit,
     watch,
     setValue,
+    setError,
+    clearErrors,
     trigger,
     formState: { errors },
   } = useForm<RegisterValues>({
@@ -78,7 +80,14 @@ export function RegisterPage() {
       setRequestPending(registered.role === 'care_manager')
     } catch (err) {
       setStatus('idle')
-      toast.error(getErrorMessage(err, 'Could not create account.'))
+      const message = getErrorMessage(err, 'Could not create account.')
+      if (values.role === 'data_engineer' && message.includes('already has a Data Engineer')) {
+        const blocked = 'Registration blocked. This organisation already has a Data Engineer.'
+        setError('organisation', { type: 'server', message: blocked }, { shouldFocus: true })
+        toast.error(blocked)
+      } else {
+        toast.error(message)
+      }
     }
   })
 
@@ -149,6 +158,7 @@ export function RegisterPage() {
           <RoleSelector
             value={role}
             onChange={(r: Role) => {
+              clearErrors('organisation')
               setValue('role', r, { shouldValidate: true })
               if (watch('email') || errors.email) void trigger('email')
             }}
@@ -180,7 +190,7 @@ export function RegisterPage() {
                 {...register('organisation')}
               />
               {errors.organisation && (
-                <p className="text-xs font-medium text-danger">{errors.organisation.message}</p>
+                <p role="alert" className="text-xs font-medium text-danger">{errors.organisation.message}</p>
               )}
             </div>
           </div>
@@ -203,8 +213,8 @@ export function RegisterPage() {
             )}
           </div>
 
-          {role === 'data_engineer' && <p className="text-xs text-muted">Multiple Data Engineers can register for the same organization. Use a different email for each account.</p>}
-          {role === 'care_manager' && <p className="text-xs text-muted">Your request will be reviewed by your organization’s Data Engineer before you can sign in.</p>}
+          {role === 'data_engineer' && <p className="text-xs text-muted">Each organization can have only one Data Engineer.</p>}
+          {role === 'care_manager' && <p className="text-xs text-muted">Enter the same organisation name as your Data Engineer. They will review your request and assign your ward.</p>}
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="new-password">Password</Label>
