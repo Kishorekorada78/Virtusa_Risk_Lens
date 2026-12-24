@@ -315,6 +315,12 @@ public class MappingService {
         }
 
         List<Map<String, String>> rawRows = datasetService.readRawRows(dataset);
+        // Join display-only conditions by record ID. Scoring can skip invalid rows or reorder results.
+        Map<String, String> conditionsById = new LinkedHashMap<>();
+        for (var row : rawRows) {
+            String id = row.get(targetToSource.getOrDefault("member_id", "member_id"));
+            if (id != null) conditionsById.putIfAbsent(id.trim(), reportedConditions(row, targetToSource));
+        }
         MlValidateResponse validation = mlServiceClient.validateRows(rawRows, targetToSource, encounterRules);
 
         dataset.setValidRowCount(validation.quality().validRowCount());
@@ -372,6 +378,7 @@ public class MappingService {
                 member.setCreatedAt(scoredAt);
                 existingMembers.put(pred.memberId(), member);
             }
+            member.setReportedConditions(conditionsById.get(pred.memberId()));
             member.setAgeBand(pred.ageBand());
             member.setVisitCount90d(pred.visitCount90d());
             member.setChronicCount(pred.chronicCount());
@@ -402,6 +409,9 @@ public class MappingService {
         run.setCompletedAt(Instant.now());
         scoringRunRepository.save(run);
 
+        if (!predictionsToSave.isEmpty() &&
+                scoringRunRepository.deliverToWard(UUID.randomUUID(), user.getId(), run.getId(), org.getId()) != 1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The assigned ward is unavailable. Check the Care Manager.");
         dataset.setStatus("scored");
         datasetRepository.save(dataset);
 
@@ -542,5 +552,29 @@ public class MappingService {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
         }
+    }
+
+    static String reportedConditions(Map<String, String> row, Map<String, String> columns) {
+        var labels = new java.util.ArrayList<String>();
+        var yes = Set.of("1", "1.0", "yes", "true", "y");
+        String diabetes = field(row, columns.getOrDefault("diabetes", "diabetes"));
+        String type = field(row, "diabetes_type");
+        if (yes.contains(diabetes)) {
+            labels.add(switch (type) {
+                case "t1", "1", "type 1", "type1", "t1dm" -> "Type 1 diabetes";
+                case "t2", "2", "type 2", "type2", "t2dm" -> "Type 2 diabetes";
+                default -> "Diabetes (type unspecified)";
+            });
+        } else if (!type.isBlank() && !Set.of("0","none","na","n/a").contains(type)) {
+            labels.add("Check diabetes details");
+        }
+        if (yes.contains(field(row, columns.getOrDefault("hypertension", "hypertension"))))
+            labels.add("High blood pressure");
+        return labels.isEmpty() ? "No condition listed" : String.join(", ", labels);
+    }
+
+    private static String field(Map<String, String> row, String key) {
+        String value = row.get(key);
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 }

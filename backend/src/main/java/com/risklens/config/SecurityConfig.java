@@ -21,6 +21,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
+import com.risklens.service.EngineerEmail;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -54,6 +55,9 @@ public class SecurityConfig {
         return username -> {
             UserEntity user = userRepository.findByEmailIgnoreCase(username.trim())
                     .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+            if ("data_engineer".equals(user.getRole()) && !EngineerEmail.valid(user.getEmail())) {
+                throw new UsernameNotFoundException("Invalid Data Engineer account");
+            }
             String authority = "ROLE_" + user.getRole().toUpperCase(Locale.ROOT);
             return User.builder()
                     .username(user.getEmail())

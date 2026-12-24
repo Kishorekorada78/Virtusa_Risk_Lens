@@ -1,0 +1,29 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+graph [ranksep=.5]; node[fontsize=13];edge[arrowhead=crow];
+o [label="organizations\nid • PK" ];
+u [label="users\nid • PK, ward" ];
+d [label="datasets\nid • PK, manager_id" ];
+m [label="members\nid • PK, dataset_id" ];
+r [label="scoring_runs\nid • PK, dataset_id" ];
+v [label="model_versions\nid • PK" ];
+s [label="score_deliveries\nrun_id, recipient_id" ];
+p [label="risk_predictions\nscoring_run_id, member_id" fillcolor="#153B59" fontcolor="white"];
+n [label="member_notes\nmember_id" ];
+i [label="interventions\nmember_id" ];
+q [label="column_mappings\ndataset_id" ];
+o -> u [label="" ];
+o -> d [label="" ];
+u -> d [label="manager" ];
+d -> r [label="" ];
+d -> m [label="" ];
+d -> q [label="" ];
+v -> r [label="" ];
+r -> s [label="" ];
+r -> p [label="" ];
+m -> p [label="" ];
+m -> n [label="" ];
+m -> i [label="" ];
+}

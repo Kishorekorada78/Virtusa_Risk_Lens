@@ -1,3 +1,5 @@
+import { riskStyle } from '@/lib/riskStyle'
+import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -76,19 +78,19 @@ export function WorklistPage() {
       <PageTransition>
         <PageHeader
           title="Patient review list"
-          description="Records are ordered by the sample score. A score out of 100 is not a percent chance or diagnosis. Choose a row to review the health details behind it."
+          description="Records are ordered by the sample score. A score out of 100 is not a percent chance or diagnosis. A rounded score of 0 does not rule out risk."
           dataSource={dataSource}
         />
 
         {/* Filters */}
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="worklist-search">Search record</Label>
+            <Label htmlFor="worklist-search">Record or condition</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
               <Input
                 id="worklist-search"
-                placeholder="Enter record code…"
+                placeholder="Record code or Type 1 diabetes"
                 className="w-52 pl-9"
                 value={q}
                 onChange={(e) => {
@@ -114,7 +116,7 @@ export function WorklistPage() {
                 <SelectItem value="all">All levels</SelectItem>
                 <SelectItem value="high">High</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
-                <SelectItem value="lower">Lower</SelectItem>
+                <SelectItem value="lower">Low incl. 0</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -188,8 +190,9 @@ export function WorklistPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="min-w-28 whitespace-nowrap">Record code</TableHead>
+                    <TableHead className="min-w-40">Reported conditions</TableHead>
                     <TableHead className="whitespace-nowrap">Age</TableHead>
-                    <TableHead className="whitespace-nowrap">Sample score / 100</TableHead>
+                    <TableHead className="whitespace-nowrap">Score / 100</TableHead>
                     <TableHead className="whitespace-nowrap">Risk level</TableHead>
                     <TableHead className="min-w-28">Main score reason</TableHead>
                     <TableHead className="whitespace-nowrap">Status</TableHead>
@@ -201,7 +204,7 @@ export function WorklistPage() {
                   {isFetching && !data
                     ? [...Array(6)].map((_, i) => (
                         <TableRow key={i}>
-                          <TableCell colSpan={8}><Skeleton className="h-8 w-full" /></TableCell>
+                          <TableCell colSpan={9}><Skeleton className="h-8 w-full" /></TableCell>
                         </TableRow>
                       ))
                     : data?.items.map((m) => {
@@ -217,22 +220,24 @@ export function WorklistPage() {
                             className="cursor-pointer"
                             onClick={() => setSelected(m)}
                           >
-                            <TableCell className="whitespace-nowrap">
-                              <span className="flex items-center gap-2.5">
-                                <Avatar>
-                                  <AvatarFallback>{initialsOf(m.id)}</AvatarFallback>
-                                </Avatar>
-                                <span className="font-semibold text-foreground">{m.id}</span>
-                              </span>
+                            <TableCell>
+                              <span className="block max-w-44 break-all font-mono text-xs font-medium text-foreground">{m.id}</span>
+                            </TableCell>
+                            <TableCell className="min-w-40">
+                              {m.reportedConditions?.trim()
+                                ? m.reportedConditions.split(', ').map(condition => (
+                                    <span key={condition} className="block font-medium text-foreground">{condition}</span>
+                                  ))
+                                : <span className="text-muted">Not recorded</span>}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-muted">{m.ageBand}</TableCell>
                             <TableCell className="whitespace-nowrap">
                               <span className="flex items-center gap-2">
-                                <ScoreBar score={m.riskScore} className="w-14" />
-                                <span className="text-sm font-bold tabular-nums">{m.riskScore}</span>
+                                <ScoreBar tier={m.tier} score={m.riskScore} className="w-14" />
+                                <span className={`text-sm font-bold tabular-nums ${riskStyle(m.tier, m.riskScore).ink}`}>{m.riskScore}</span>
                               </span>
                             </TableCell>
-                            <TableCell className="whitespace-nowrap"><TierChip tier={m.tier} /></TableCell>
+                            <TableCell className="whitespace-nowrap"><TierChip tier={m.tier} score={m.riskScore} /></TableCell>
                             <TableCell className="max-w-36">
                               <span className="block truncate text-muted">{reason?.label ?? 'None recorded'}</span>
                             </TableCell>
@@ -260,7 +265,7 @@ export function WorklistPage() {
                       })}
                   {data && data.items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} className="py-10 text-center text-sm text-muted">
+                      <TableCell colSpan={9} className="py-10 text-center text-sm text-muted">
                         No members match these filters.{' '}
                         {(tier !== 'all' || statusFilter !== 'all' || q) && (
                           <button
@@ -327,6 +332,7 @@ export function WorklistPage() {
                                 Record {selected.id}
                   <SheetDescription className="mt-0.5 flex flex-wrap gap-x-3">
                     <span className="tabular-nums">Age {selected.ageBand}</span>
+                    <span>{selected.reportedConditions}</span>
                     <span className="tabular-nums">Score {selected.riskScore}</span>
                     {(IS_MOCK_MODE || selected.dataSource === 'sample') && <span>Sample data</span>}
                   </SheetDescription>
@@ -335,7 +341,7 @@ export function WorklistPage() {
             </SheetHeader>
 
             <div className="mt-2 flex items-center gap-3">
-              <TierChip tier={selected.tier} />
+              <TierChip tier={selected.tier} score={selected.riskScore} />
               <p className="text-xs text-muted">
                 Last checked {formatDate(selected.lastReviewedAt)}
               </p>
@@ -351,7 +357,7 @@ export function WorklistPage() {
             </div>
 
             <p className="mt-5 rounded-control bg-surface-2 p-3 text-xs leading-relaxed text-muted-strong dark:text-muted">
-              {selected.summary}
+              {clinicalReasonLabel(selected.summary)}
             </p>
 
             <div className="mt-6 flex flex-col gap-3">

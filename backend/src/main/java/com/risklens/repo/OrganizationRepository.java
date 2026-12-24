@@ -7,5 +7,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface OrganizationRepository extends JpaRepository<OrganizationEntity, UUID> {
+    java.util.List<OrganizationEntity> findByNameIgnoreCase(String name);
     Optional<OrganizationEntity> findBySlug(String slug);
 }

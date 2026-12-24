@@ -18,7 +18,7 @@ interface SessionContextValue {
   user: SessionUser | null
   isLoading: boolean
   login: (user: SessionUser, keepSignedIn: boolean) => void
-  signIn: (credentials: { email: string; password: string; keepSignedIn: boolean }) => Promise<SessionUser>
+  signIn: (credentials: { role: Role; email: string; password: string; keepSignedIn: boolean }) => Promise<SessionUser>
   signUp: (payload: RegisterPayload) => Promise<SessionUser>
   logout: () => Promise<void>
   homePath: string
@@ -50,7 +50,7 @@ export function homeFor(role: Role): string {
 export function routesFor(role: Role): string[] {
   return role === 'data_engineer'
     ? ['/upload', '/mapping', '/monitoring', '/access-requests', '/disease-risk', '/research-workflow', '/evidence', '/audit', '/profile', '/settings']
-    : ['/home', '/disease-risk', '/research-workflow', '/worklist', '/follow-ups', '/members', '/evidence', '/audit', '/profile', '/settings']
+    : ['/home', '/received-scores', '/disease-risk', '/research-workflow', '/worklist', '/follow-ups', '/members', '/evidence', '/audit', '/profile', '/settings']
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -112,8 +112,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   )
 
   const signIn = useCallback(
-    async ({ email, password, keepSignedIn }: { email: string; password: string; keepSignedIn: boolean }) => {
-      const authenticated = await httpAuth.login({ email, password, keepSignedIn })
+    async ({ role, email, password, keepSignedIn }: { role: Role; email: string; password: string; keepSignedIn: boolean }) => {
+      const authenticated = await httpAuth.login({ role, email, password, keepSignedIn })
       await httpAuth.csrf().catch(() => undefined)
       queryClient.clear()
       setUser(authenticated)

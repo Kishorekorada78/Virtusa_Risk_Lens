@@ -50,6 +50,10 @@ function ConfidenceRing({ value }: { value: number }) {
   )
 }
 
+function normalizeHeader(name: string) {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+}
+
 function FieldRow({
   field,
   targetOptions,
@@ -63,11 +67,14 @@ function FieldRow({
   onToggle: (approved: boolean) => void
   onChangeTarget: (target: string) => void
 }) {
+  const excluded = field.target === 'unmapped'
+  const restored = !excluded && field.confidence === 0 && normalizeHeader(field.source) === field.target
   const options = Array.from(new Set([field.target, ...(field.targetOptions ?? targetOptions)]))
 
   return (
     <li className="flex flex-wrap items-center gap-4 border-b border-border py-4 last:border-0">
-      <ConfidenceRing value={field.confidence} />
+      {!excluded && !restored && <ConfidenceRing value={field.confidence} />}
+      {restored && <Badge variant="soft">Exact match</Badge>}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <code className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-foreground">
@@ -98,15 +105,16 @@ function FieldRow({
           ) : (
               <Badge variant="neutral">Extra information</Badge>
           )}
-          {field.confidence < 0.75 && (
+          {!excluded && !restored && field.confidence < 0.75 && (
             <Badge variant="outline" className="border-gold/30 bg-gold-soft text-gold-text dark:text-gold">
               Please check this match
             </Badge>
           )}
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-muted">{clinicalReasonLabel(field.description)}</p>
-        <p className="mt-1 text-[11px] text-muted">File column: <code>{field.source}</code> · Suggested match: <code>{field.target}</code></p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{field.source === 'diabetes_type' && excluded ? 'Shown on the patient record. This column does not change the score.' : restored ? 'The column name matches this model input.' : clinicalReasonLabel(field.description)}</p>
+        <p className="mt-1 text-[11px] text-muted">File column: <code>{field.source}</code> · Current selection: <code>{field.target}</code></p>
       </div>
+      {excluded ? <span className="text-xs font-medium text-muted">{field.source === 'diabetes_type' ? 'Display only' : 'Excluded from scoring'}</span> : (
       <div className="flex items-center gap-3">
         <span
           className={cn(
@@ -125,6 +133,7 @@ function FieldRow({
           aria-label={`Confirm that ${clinicalFieldLabel(field.source)} matches ${clinicalFieldLabel(field.target)}`}
         />
       </div>
+      )}
     </li>
   )
 }
@@ -137,6 +146,7 @@ export function MappingPage() {
   const updateValueRule = useUpdateValueRule()
   const approveMapping = useApproveMapping()
   const navigate = useNavigate()
+  const [restoring, setRestoring] = useState(false)
   const [status, setStatus] = useState<ButtonStatus>('idle')
 
   if (isLoading) {
@@ -166,17 +176,40 @@ export function MappingPage() {
   }
 
   const { fields, progress, targetOptions = [], valueRules = [], dataset, dataSource } = data
-  const ready = progress.allApproved && fields.length > 0
+  const ready = progress.allApproved && fields.length > 0 && !restoring
+  // Older uploads cleared every competing suggestion, including unique exact names.
+  const exactMatches = fields.filter(field => {
+    const name = normalizeHeader(field.source)
+    return field.target === 'unmapped' && !field.approved && name !== 'unmapped'
+      && targetOptions.includes(name) && !fields.some(other => other.target === name)
+      && !fields.some(other => other.id !== field.id && normalizeHeader(other.source) === name)
+  })
+  const restoreExact = async () => {
+    setRestoring(true)
+    try {
+      for (const field of exactMatches) {
+        await updateField.mutateAsync({
+          fieldId: field.id, patch: { target: normalizeHeader(field.source), approved: true },
+        })
+      }
+      toast.success('Exact matches saved. Review the columns before calculating scores.')
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not save all matches. Check the remaining columns.'))
+      await refetch()
+    } finally {
+      setRestoring(false)
+    }
+  }
 
   const onFinalApprove = () => {
     setStatus('loading')
     approveMapping.mutate(undefined, {
       onSuccess: () => {
         setStatus('success')
-        toast.success(`Column matches confirmed. Score calculation started${IS_MOCK_MODE ? ' (sample only)' : ''}.`)
+        toast.success(`Column matches confirmed. Score calculation completed${IS_MOCK_MODE ? ' (sample only)' : ''}.`)
         setTimeout(() => {
           setStatus('idle')
-          navigate('/upload')
+          navigate(IS_MOCK_MODE ? '/upload' : '/monitoring')
         }, 900)
       },
       onError: (err) => {
@@ -233,13 +266,22 @@ export function MappingPage() {
             <p className="mt-1 text-xs text-muted">Exact names and known synonyms are confirmed automatically. Similar or ambiguous names stay pending. The circle is a suggestion score, not proof that the meaning is correct.</p>
               <SampleDataNote dataSource={dataSource} />
             </div>
+            {exactMatches.length > 0 && (
+              <div className="my-4 rounded-control border border-border bg-surface-2 p-4">
+                <p className="mb-3 text-sm">Exact matches found for {exactMatches.map(f => f.source).join(', ')}.</p>
+                <Button type="button" disabled={restoring || approveField.isPending || updateField.isPending}
+                  onClick={() => void restoreExact()}>
+                  {restoring ? 'Saving matches…' : 'Restore and confirm exact matches'}
+                </Button>
+              </div>
+            )}
             <ul className="mt-2">
               {fields.map((field) => (
                 <FieldRow
                   key={field.id}
                   field={field}
                   targetOptions={targetOptions}
-                  disabled={approveField.isPending || updateField.isPending}
+                  disabled={restoring || approveField.isPending || updateField.isPending}
                   onToggle={(approved) =>
                     approveField.mutate(
                       { fieldId: field.id, approved },

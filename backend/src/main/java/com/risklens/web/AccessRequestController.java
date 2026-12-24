@@ -41,7 +41,7 @@ public class AccessRequestController {
 
     @PostMapping("/{id}/{decision}")
     @Transactional
-    public Map<String, String> decide(@PathVariable UUID id, @PathVariable String decision) {
+    public Map<String, String> decide(@PathVariable UUID id, @PathVariable String decision, @RequestParam(required=false) Integer ward) {
         if (!decision.equals("approve") && !decision.equals("reject")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose approve or reject.");
         }
@@ -51,7 +51,7 @@ public class AccessRequestController {
                 WHERE id = ? AND organization_id = ? AND status = 'pending' FOR UPDATE
                 """, id, reviewer.getOrganization().getId());
         if (rows.size() != 1) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pending request not found.");
-        Map<String, Object> row = rows.getFirst();
+        Map<String, Object> row = rows.get(0);
         if (decision.equals("approve")) {
             UserEntity approved = new UserEntity();
             approved.setId(UUID.randomUUID());
@@ -62,12 +62,30 @@ public class AccessRequestController {
             approved.setRole("care_manager");
             approved.setEnabled(true);
             approved.setCreatedAt(java.time.Instant.now());
-            users.save(approved);
+            if (ward == null || ward < 1 || ward > 9999)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a ward number from 1 to 9999.");
+            approved.setWard(ward);
+            try {
+                users.saveAndFlush(approved);
+            } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Ward or email already assigned. Check both before approving.");
+            }
         }
         jdbc.update("""
                 UPDATE care_manager_access_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW(), password_hash = NULL
                 WHERE id = ? AND organization_id = ?
                 """, decision.equals("approve") ? "approved" : "rejected", reviewer.getId(), id, reviewer.getOrganization().getId());
         return Map.of("status", decision.equals("approve") ? "approved" : "rejected");
+    }
+
+    public record Ward(int ward, String name, UUID id) {}
+
+    @GetMapping("/wards")
+    @Transactional(readOnly = true)
+    public List<Ward> wards() {
+        return users.findByOrganizationIdAndRoleOrderByFullNameAsc(currentUser.requireCurrentOrg().getId(), "care_manager")
+                .stream().filter(u -> u.isEnabled() && u.getWard() != null)
+                .map(u -> new Ward(u.getWard(), u.getFullName(), u.getId()))
+                .sorted(java.util.Comparator.comparingInt(Ward::ward)).toList();
     }
 }

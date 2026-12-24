@@ -35,6 +35,12 @@ public class WorkspaceInsightsController {
         return service.updateFollowUp(id, update);
     }
 
+    @GetMapping("/monitoring/{datasetId}/scores")
+    @PreAuthorize("hasRole('DATA_ENGINEER')")
+    public DatasetScores datasetScores(@PathVariable UUID datasetId) {
+        return service.datasetScores(datasetId);
+    }
+
     @GetMapping("/monitoring")
     @PreAuthorize("hasRole('DATA_ENGINEER')")
     public Monitoring monitoring() { return service.monitoring(); }

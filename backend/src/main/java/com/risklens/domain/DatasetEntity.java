@@ -277,4 +277,9 @@ public class DatasetEntity implements Persistable<UUID> {
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
+
+    @Column(name = "manager_id")
+    private UUID managerId;
+    public UUID getManagerId() { return managerId; }
+    public void setManagerId(UUID managerId) { this.managerId = managerId; }
 }

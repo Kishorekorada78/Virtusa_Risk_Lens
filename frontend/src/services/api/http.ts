@@ -288,6 +288,7 @@ export class HttpRiskLensApi implements RiskLensApi {
     const formData = new FormData()
     formData.append('file', input.file)
     formData.append('name', input.name)
+    formData.append('managerId', input.managerId)
     if (input.customer) formData.append('customer', input.customer)
     if (input.description) formData.append('description', input.description)
     if (input.effectiveDate) formData.append('effectiveDate', input.effectiveDate)
@@ -320,7 +321,7 @@ export const httpPublic = {
 export const httpAuth = {
   me: (): Promise<SessionUser> => http.get<SessionUser>('/auth/me'),
   csrf: (): Promise<{ token: string; headerName: string }> => http.get('/auth/csrf'),
-  login: (payload: { email: string; password: string; keepSignedIn?: boolean }): Promise<SessionUser> =>
+  login: (payload: { role: Role; email: string; password: string; keepSignedIn?: boolean }): Promise<SessionUser> =>
     http.post<SessionUser>('/auth/login', payload),
   register: (payload: {
     fullName: string
@@ -341,8 +342,8 @@ export interface CareManagerAccessRequest {
 
 export const httpAccessRequests = {
   list: (): Promise<CareManagerAccessRequest[]> => http.get('/access-requests'),
-  decide: (id: string, decision: 'approve' | 'reject'): Promise<{ status: string }> =>
-    http.post(`/access-requests/${id}/${decision}`, {}),
+  decide: (id: string, decision: 'approve' | 'reject', ward?: number): Promise<{ status: string }> =>
+    http.post(`/access-requests/${id}/${decision}${ward ? `?ward=${ward}` : ""}`, {}),
 }
 
 /** Example of the shape a paginated Spring response should take. */

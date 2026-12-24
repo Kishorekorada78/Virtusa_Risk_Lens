@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     Optional<UserEntity> findByEmailIgnoreCase(String email);
     List<UserEntity> findByOrganizationIdAndRoleOrderByFullNameAsc(UUID organizationId, String role);
+    boolean existsByOrganizationIdAndRoleAndEnabledTrue(UUID organizationId, String role);
+    boolean existsByOrganizationIdAndRole(UUID organizationId, String role);
 }

@@ -137,7 +137,7 @@ public class DatasetService {
             String name,
             String customer,
             String description,
-            String effectiveDate
+            String effectiveDate, UUID managerId
     ) {
         UserEntity user = currentUserService.requireCurrentUser();
         OrganizationEntity org = user.getOrganization();
@@ -172,6 +172,8 @@ public class DatasetService {
         dataset.setName(name != null && !name.isBlank() ? name.trim() : parsed.safeFilename());
         dataset.setOriginalFilename(parsed.safeFilename());
         dataset.setCustomerName(customer != null && !customer.isBlank() ? customer.trim() : null);
+        currentUserService.checkManager(managerId);
+        dataset.setManagerId(managerId);
         dataset.setDescription(description != null && !description.isBlank() ? description.trim() : null);
         if (effectiveDate != null && !effectiveDate.isBlank()) {
             try {
@@ -198,10 +200,6 @@ public class DatasetService {
         // Auto-confirm only exact canonical headers and curated synonyms. Fuzzy matches,
         // unknown columns, and ambiguous duplicate targets stay pending for review.
         List<ColumnMappingEntity> mappingEntities = new ArrayList<>();
-        Set<String> claimedTargets = new LinkedHashSet<>();
-        Map<String, Long> targetCandidateCounts = suggested.suggestions().stream()
-                .filter(s -> s.target() != null && !"unmapped".equals(s.target()))
-                .collect(java.util.stream.Collectors.groupingBy(MlMappingSuggestion::target, java.util.stream.Collectors.counting()));
         int autoConfirmedMappings = 0;
         for (MlMappingSuggestion s : suggested.suggestions()) {
             ColumnMappingEntity entity = new ColumnMappingEntity();
@@ -210,17 +208,12 @@ public class DatasetService {
             entity.setSourceColumn(s.source());
             String assignedTarget = s.target();
             if (!"unmapped".equals(assignedTarget)
-                    && targetCandidateCounts.getOrDefault(assignedTarget, 0L) > 1) {
+                    && !s.source().equals(targetToSource.get(assignedTarget))) {
+                entity.setDescription(targetToSource.containsKey(assignedTarget)
+                        ? "Another column matches this field more closely. Excluded from scoring."
+                        : "Multiple columns match this field equally. Choose one for review.");
                 assignedTarget = "unmapped";
                 entity.setTargetLabel("Unmapped (ignore)");
-                entity.setDescription("More than one file column suggests this health field. Choose the correct column for review.");
-                entity.setConfidence(0.0);
-                entity.setMatchMethod("unmapped");
-                entity.setRequired(false);
-            } else if (!"unmapped".equals(assignedTarget) && !claimedTargets.add(assignedTarget)) {
-                assignedTarget = "unmapped";
-                entity.setTargetLabel("Unmapped (ignore)");
-                entity.setDescription("Duplicate candidate target cleared for human review.");
                 entity.setConfidence(0.0);
                 entity.setMatchMethod("unmapped");
                 entity.setRequired(false);
@@ -447,14 +440,24 @@ public class DatasetService {
         }
     }
 
-    private static Map<String, String> buildTargetToSourceMap(List<MlMappingSuggestion> suggestions) {
-        Map<String, String> map = new LinkedHashMap<>();
+    // Validation, encounter rules and saved mappings must agree regardless of CSV order.
+    static Map<String, String> buildTargetToSourceMap(List<MlMappingSuggestion> suggestions) {
+        Map<String, Integer> ranks = new LinkedHashMap<>();
+        Map<String, String> winners = new LinkedHashMap<>();
         for (MlMappingSuggestion s : suggestions) {
-            if (!"unmapped".equals(s.target()) && !map.containsKey(s.target())) {
-                map.put(s.target(), s.source());
+            String target = s.target();
+            if (target == null || "unmapped".equals(target)) continue;
+            int rank = "exact".equals(s.matchMethod()) ? 3 : "synonym".equals(s.matchMethod()) ? 2 : 1;
+            int best = ranks.getOrDefault(target, 0);
+            if (rank > best) {
+                ranks.put(target, rank);
+                winners.put(target, s.source());
+            } else if (rank == best) {
+                // A tied best match needs a human choice. Weaker guesses cannot break the tie.
+                winners.remove(target);
             }
         }
-        return map;
+        return winners;
     }
 
     private static List<ValidationCheckDto> buildValidationChecks(ParsedCsv parsed, MlValidateResponse mlVal) {

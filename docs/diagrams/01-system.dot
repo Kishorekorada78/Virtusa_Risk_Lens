@@ -1,0 +1,19 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+
+E [label="Data Engineer" shape=oval fillcolor="#EAF0FD"];
+C [label="Care Manager" shape=oval fillcolor="#EAF0FD"];
+U [label="React website\nRole-specific views" ];
+B [label="Spring Boot API\nAccess, mapping and delivery" fillcolor="#153B59" fontcolor="white"];
+M [label="FastAPI service\nValidation and scoring" ];
+D [label="Neon PostgreSQL\nApplication records" shape=cylinder fillcolor="#E4F2E9"];
+A [label="Local model files\nJoblib and JSON" shape=cylinder fillcolor="#E4F2E9"];
+E -> U [label="Upload and approve" ];
+C -> U [label="Review and plan" ];
+U -> B [label="Session cookie, CSV and JSON" dir=both];
+B -> M [label="JSON" dir=both];
+B -> D [label="JDBC" dir=both];
+A -> M [label="Load" ];
+}

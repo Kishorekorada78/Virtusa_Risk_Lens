@@ -1,0 +1,32 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+graph [ranksep=.19 nodesep=.45];{rank=same;b;c;} a -> c [style=invis constraint=false];{rank=same;e;f;}{rank=same;h;i;}{rank=same;k;l;};node[fontsize=13 margin=".1,.05"];
+a [label="Choose file and ward" ];
+b [label="File valid?" shape=diamond fillcolor="#FFF3DA"];
+c [label="Correct file" ];
+d [label="Register dataset and suggest matches" ];
+e [label="9 required fields approved?" shape=diamond fillcolor="#FFF3DA"];
+f [label="Resolve matches" ];
+g [label="Confirm and revalidate" ];
+h [label="Any valid rows?" shape=diamond fillcolor="#FFF3DA"];
+i [label="Stop and report error" ];
+j [label="Score valid rows" ];
+k [label="Ward delivery succeeds?" shape=diamond fillcolor="#FFF3DA"];
+l [label="Roll back transaction" ];
+m [label="Commit and show results" fillcolor="#153B59" fontcolor="white"];
+a -> b [label="" ];
+b -> c [label="No" ];
+c -> a [label="" constraint=false];
+b -> d [label="Yes" ];
+d -> e [label="" ];
+e -> f [label="No" dir=both];
+e -> g [label="Yes" ];
+g -> h [label="" ];
+h -> i [label="No" ];
+h -> j [label="Yes" ];
+j -> k [label="" ];
+k -> l [label="No" ];
+k -> m [label="Yes" ];
+}

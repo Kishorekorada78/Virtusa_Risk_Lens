@@ -1,3 +1,4 @@
+import { WardSelect } from './WardSelect'
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -30,6 +31,7 @@ export function ResearchWorkflowPage() {
   const engineer = user?.role === 'data_engineer'
   const client = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
+  const [managerId, setManagerId] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [mapping, setMapping] = useState<Record<string, string>>({})
@@ -51,11 +53,13 @@ export function ResearchWorkflowPage() {
   const score = useMutation({ mutationFn: () => {
     if (!file) throw new Error('Choose a CSV first.')
     const form = formFor(file)
+    form.append('managerId', managerId)
     form.append('modelId', model); form.append('mapping', JSON.stringify(mapping)); form.append('confirmed', String(confirmed))
     return http.post<Run>('/research-workflow/runs', form)
   }, onSuccess: run => {
     setSelected(run.id); setSuccess('Research scores saved. The care team can now review this run.')
     setPreview(null); setFile(null); setConfirmed(false); setError('')
+    setManagerId('')
     if (fileInput.current) fileInput.current.value = ''
     void client.invalidateQueries({ queryKey: ['research-runs'] })
   }, onError: err => setError(getErrorMessage(err, 'Scoring failed. Check the mapping and try again.')) })
@@ -87,6 +91,7 @@ export function ResearchWorkflowPage() {
           {MODELS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
       </label>
+      <WardSelect value={managerId} change={id => { setManagerId(id); setConfirmed(false) }} />
       <label className="block text-sm font-semibold">Choose the CSV file
         <input ref={fileInput} type="file" accept=".csv,text/csv" disabled={inspect.isPending || score.isPending} className="mt-2 block text-sm"
           onChange={e => {
@@ -111,7 +116,7 @@ export function ResearchWorkflowPage() {
           <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
           I confirm these records belong to the selected disease group and the patients went home after their hospital stay.
         </label>
-        <button type="button" className={action} disabled={!mapped || !confirmed || score.isPending}
+        <button type="button" className={action} disabled={!managerId || !mapped || !confirmed || score.isPending}
           onClick={() => { setError(''); score.mutate() }}>{score.isPending ? 'Calculating scores…' : 'Confirm columns and calculate scores'}</button>
       </>}
     </section>}

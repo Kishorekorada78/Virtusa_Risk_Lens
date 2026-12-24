@@ -9,7 +9,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { CountUp } from '@/components/common/CountUp'
+
 import { Sparkline } from '@/components/common/Sparkline'
 import { SpotlightCard } from '@/components/common/SpotlightCard'
 import type { StatCardData } from '@/types/domain'
@@ -34,7 +34,7 @@ const STAT_ICONS: Record<string, LucideIcon> = {
 
 const GOLD_STATS = new Set(['st-high', 'ev-auc'])
 
-/** Stat card: icon + label, large count-up number + area sparkline, trend caption. */
+/** Stat card: icon + label, current value + area sparkline, trend caption. */
 export function StatCard({ stat, className }: { stat: StatCardData; className?: string }) {
   const Icon = STAT_ICONS[stat.id] ?? Activity
   const isGold = GOLD_STATS.has(stat.id)
@@ -56,7 +56,7 @@ export function StatCard({ stat, className }: { stat: StatCardData; className?: 
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
         <p className="font-heading text-3xl font-bold tracking-tight tabular-nums">
-          <CountUp value={stat.value} decimals={stat.decimals ?? 0} />
+          {stat.value.toFixed(stat.decimals ?? 0)}
         </p>
         <Sparkline data={stat.spark} className="shrink-0" />
       </div>

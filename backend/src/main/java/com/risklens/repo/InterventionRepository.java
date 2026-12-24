@@ -16,7 +16,7 @@ public interface InterventionRepository extends JpaRepository<InterventionEntity
     List<InterventionEntity> findByOrganizationIdAndMemberIdInOrderByCreatedAtDesc(UUID organizationId, List<UUID> memberIds);
     long countByOrganizationIdAndMemberIdIn(UUID organizationId, List<UUID> memberIds);
     @EntityGraph(attributePaths = {"member"})
-    List<InterventionEntity> findByOrganizationIdAndStatusOrderByDueDateAscCreatedAtDesc(UUID organizationId, String status, Pageable pageable);
+    List<InterventionEntity> findByOrganizationIdAndMemberDatasetManagerIdAndStatusOrderByDueDateAscCreatedAtDesc(UUID organizationId, UUID managerId, String status, Pageable pageable);
     Optional<InterventionEntity> findByIdAndOrganizationId(UUID id, UUID organizationId);
     Optional<InterventionEntity> findFirstByMemberIdAndStatusOrderByCreatedAtDesc(UUID memberId, String status);
     @Query("select count(distinct i.member.id) from InterventionEntity i where i.organization.id = :org and i.member.id in :members and i.status = 'assigned'")

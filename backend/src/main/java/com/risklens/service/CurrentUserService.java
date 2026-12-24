@@ -32,4 +32,12 @@ public class CurrentUserService {
     public OrganizationEntity requireCurrentOrg() {
         return requireCurrentUser().getOrganization();
     }
+
+    public void checkManager(java.util.UUID managerId) {
+        var org = requireCurrentOrg().getId();
+        userRepository.findById(managerId)
+                .filter(u -> u.isEnabled() && "care_manager".equals(u.getRole()) && u.getWard() != null
+                        && org.equals(u.getOrganization().getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an active ward in your organization."));
+    }
 }

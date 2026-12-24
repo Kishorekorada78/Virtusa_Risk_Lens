@@ -1,0 +1,26 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+rankdir=LR; edge [dir=none];nodesep=.40; {rank=same; e;m;}
+e [label="Data Engineer" fillcolor="#153B59" fontcolor="white"];
+m [label="Care Manager" fillcolor="#153B59" fontcolor="white"];
+u0 [label="Approve access and assign ward" shape=ellipse fillcolor="#E4F4F6"];
+u1 [label="Validate CSV and confirm mapping" shape=ellipse fillcolor="#E4F4F6"];
+u2 [label="Score and check delivery" shape=ellipse fillcolor="#E4F4F6"];
+u3 [label="Explore disease estimates" shape=ellipse fillcolor="#E4F4F6"];
+u4 [label="View evidence and activity" shape=ellipse fillcolor="#E4F4F6"];
+u5 [label="Review assigned records" shape=ellipse fillcolor="#E4F4F6"];
+u6 [label="Save notes and plan follow-up" shape=ellipse fillcolor="#E4F4F6"];
+u7 [label="Review research estimates" shape=ellipse fillcolor="#E4F4F6"];
+e -> u0 [label="" ];
+e -> u1 [label="" ];
+e -> u2 [label="" ];
+e -> u3 [label="" ];
+e -> u4 [label="" ];
+m -> u3 [label="" ];
+m -> u4 [label="" ];
+m -> u5 [label="" ];
+m -> u6 [label="" ];
+m -> u7 [label="" ];
+}

@@ -44,10 +44,11 @@ public class DatasetController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "customer", required = false) String customer,
+            @RequestParam("managerId") java.util.UUID managerId,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "effectiveDate", required = false) String effectiveDate
     ) {
-        DatasetUploadResultDto result = datasetService.uploadDataset(file, name, customer, description, effectiveDate);
+        DatasetUploadResultDto result = datasetService.uploadDataset(file, name, customer, description, effectiveDate, managerId);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 

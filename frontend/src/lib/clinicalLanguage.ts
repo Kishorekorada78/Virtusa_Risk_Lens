@@ -44,6 +44,9 @@ export function clinicalFieldLabel(value: string): string {
 
 export function clinicalReasonLabel(value: string): string {
   const replacements: Array<[RegExp, string]> = [
+    [/Estimated (\d+ days) risk score (\d+\/100) \([\d.]+% probability\)\./gi, 'Sample score for $1: $2. This is not a percent chance.'],
+    [/Primary upward drivers:/gi, 'Factors that raised the score:'],
+    [/Main offsetting factor:/gi, 'Factor that lowered the score:'],
     [/\bED visits?\b/gi, 'Emergency department visits'],
     [/\bemergency-department visit\(s\)\b/gi, 'Emergency department visits'],
     [/\btrailing 90 days\b/gi, 'past 90 days'],

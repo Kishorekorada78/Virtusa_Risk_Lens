@@ -42,7 +42,7 @@ class DatasetServicePreviewTest {
                     mock(MappingValueRuleRepository.class), mock(ValidationIssueRepository.class), new ObjectMapper(), cache);
             var file = new MockMultipartFile("file", "sample.csv", "text/csv", "a\n1\n".getBytes());
             service.validateCsv(file);
-            service.uploadDataset(file, "Sample", null, null, null);
+            service.uploadDataset(file, "Sample", null, null, null, java.util.UUID.randomUUID());
             verify(ml, times(1)).suggestMappings(anyList());
             verify(ml, times(1)).validateRowsSummary(anyList(), anyMap());
         } finally {

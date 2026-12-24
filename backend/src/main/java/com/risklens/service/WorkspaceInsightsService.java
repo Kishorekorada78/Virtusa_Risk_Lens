@@ -59,8 +59,8 @@ public class WorkspaceInsightsService {
     @Transactional(readOnly = true)
     public List<ScorePoint> history(String externalId) {
         UUID org = current.requireCurrentOrg().getId();
-        List<RiskPredictionEntity> found = predictions.findByOrganizationIdAndMemberExternalMemberIdAndScoringRunStatusOrderByScoredAtDesc(
-                org, externalId, "completed", PageRequest.of(0, 30));
+        List<RiskPredictionEntity> found = predictions.findByOrganizationIdAndDatasetManagerIdAndMemberExternalMemberIdAndScoringRunStatusOrderByScoredAtDesc(
+                org, current.requireCurrentUser().getId(), externalId, "completed", PageRequest.of(0, 30));
         if (found.isEmpty()) throw missing("No recorded scores for this member.");
         List<ScorePoint> result = new ArrayList<>();
         for (RiskPredictionEntity p : found) {
@@ -75,10 +75,10 @@ public class WorkspaceInsightsService {
     public List<RiskAlert> alerts() {
         UserEntity user = current.requireCurrentUser();
         UUID org = user.getOrganization().getId();
-        List<ScoringRunEntity> recent = runs.findByOrganizationIdAndStatusOrderByCompletedAtDesc(
-                org, "completed", PageRequest.of(0, 2));
+        List<ScoringRunEntity> recent = runs.findByOrganizationIdAndDatasetManagerIdAndStatusOrderByCompletedAtDesc(
+                org, user.getId(), "completed", PageRequest.of(0, 2));
         if (recent.isEmpty()) return List.of();
-        ScoringRunEntity latest = recent.getFirst();
+        ScoringRunEntity latest = recent.get(0);
         Map<String, RiskPredictionEntity> previous = new HashMap<>();
         if (recent.size() > 1 && recent.get(1).getModelVersion().getId().equals(latest.getModelVersion().getId())
                 && recent.get(1).getHighThreshold() == latest.getHighThreshold()) {
@@ -105,7 +105,7 @@ public class WorkspaceInsightsService {
         UserEntity user = current.requireCurrentUser();
         UUID org = user.getOrganization().getId();
         RiskPredictionEntity p = predictions.findById(predictionId).orElseThrow(() -> missing("Alert not found."));
-        if (!p.getOrganization().getId().equals(org) || !"high".equalsIgnoreCase(p.getTier())) throw missing("Alert not found.");
+        if (!user.getId().equals(p.getDataset().getManagerId()) || !p.getOrganization().getId().equals(org) || !"high".equalsIgnoreCase(p.getTier())) throw missing("Alert not found.");
         UUID id = readId(user.getId(), predictionId);
         if (!reads.existsById(id)) reads.save(new AlertReadEntity(id, org, user.getId(), predictionId, Instant.now()));
     }
@@ -114,7 +114,7 @@ public class WorkspaceInsightsService {
     public List<FollowUp> followUps(String status) {
         if (!Set.of("assigned", "completed").contains(status)) throw bad("Invalid follow-up status.");
         UUID org = current.requireCurrentOrg().getId();
-        return interventions.findByOrganizationIdAndStatusOrderByDueDateAscCreatedAtDesc(org, status, PageRequest.of(0, 200)).stream()
+        return interventions.findByOrganizationIdAndMemberDatasetManagerIdAndStatusOrderByDueDateAscCreatedAtDesc(org, current.requireCurrentUser().getId(), status, PageRequest.of(0, 200)).stream()
                 .map(this::followUp).toList();
     }
 
@@ -123,6 +123,7 @@ public class WorkspaceInsightsService {
         UserEntity user = current.requireCurrentUser();
         UUID org = user.getOrganization().getId();
         InterventionEntity item = interventions.findByIdAndOrganizationId(id, org)
+                .filter(i -> user.getId().equals(i.getMember().getDataset().getManagerId()))
                 .orElseThrow(() -> missing("Follow-up not found."));
         if (update == null || (update.dueDate() == null && update.status() == null))
             throw bad("Provide a due date or status.");
@@ -142,6 +143,32 @@ public class WorkspaceInsightsService {
         return followUp(item);
     }
 
+    public record PatientScore(String memberId, String ageBand, String reportedConditions, int visits90d, int chronicCount,
+                               int score, String tier) {}
+    public record DatasetScores(UUID datasetId, UUID runId, Instant completedAt, String horizon, List<PatientScore> patients) {}
+
+    @Transactional(readOnly = true)
+    public DatasetScores datasetScores(UUID datasetId) {
+        UUID org = current.requireCurrentOrg().getId();
+        datasets.findByIdAndOrganizationId(datasetId, org).orElseThrow(() -> missing("Dataset not found."));
+        var latest = runs.findFirstByDatasetIdAndStatusOrderByCompletedAtDesc(datasetId, "completed");
+        if (latest.isEmpty()) return new DatasetScores(datasetId, null, null, null, List.of());
+        return scoresForRun(datasetId, latest.get());
+    }
+
+    DatasetScores scoresForRun(UUID datasetId, ScoringRunEntity run) {
+        // Keep one result per patient within this upload, preserving descending score order.
+        Map<String, PatientScore> unique = new LinkedHashMap<>();
+        for (var prediction : predictions.findByScoringRunIdOrderByRiskScoreDesc(run.getId())) {
+            var member = prediction.getMember();
+            String id = member.getExternalMemberId().trim();
+            unique.putIfAbsent(id, new PatientScore(id, member.getAgeBand(), member.getReportedConditions(), member.getVisitCount90d(),
+                    member.getChronicCount(), prediction.getRiskScore(), prediction.getTier()));
+        }
+        return new DatasetScores(datasetId, run.getId(), run.getCompletedAt(), run.getModelVersion().getPredictionHorizon(),
+                List.copyOf(unique.values()));
+    }
+
     @Transactional(readOnly = true)
     public Monitoring monitoring() {
         UUID org = current.requireCurrentOrg().getId();
@@ -154,11 +181,11 @@ public class WorkspaceInsightsService {
         List<RunRow> runRows = recent.stream().map(r -> new RunRow(r.getId(), r.getCompletedAt(), r.getStatus(),
                 r.getModelVersion().getModelVersion(), r.getModelVersion().getDataOrigin(), r.getScoredCount(),
                 r.getQuarantinedCount(), r.getHighThreshold(), r.getMediumThreshold())).toList();
-        ModelMonitor validation = recent.isEmpty() ? null : validation(recent.getFirst().getModelVersion());
-        Distribution latest = recent.isEmpty() ? null : distribution(recent.getFirst());
+        ModelMonitor validation = recent.isEmpty() ? null : validation(recent.get(0).getModelVersion());
+        Distribution latest = recent.isEmpty() ? null : distribution(recent.get(0));
         Distribution previous = recent.size() > 1 && recent.get(1).getModelVersion().getId()
-                .equals(recent.getFirst().getModelVersion().getId())
-                && recent.get(1).getHighThreshold() == recent.getFirst().getHighThreshold()
+                .equals(recent.get(0).getModelVersion().getId())
+                && recent.get(1).getHighThreshold() == recent.get(0).getHighThreshold()
                 ? distribution(recent.get(1)) : null;
         return new Monitoring(quality, runRows, validation, latest, previous);
     }

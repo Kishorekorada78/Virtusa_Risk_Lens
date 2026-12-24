@@ -22,6 +22,7 @@ export interface Reason {
 }
 
 export interface Member {
+  reportedConditions?: string | null
   id: string
   ageBand: string
   tier: Tier
@@ -117,6 +118,7 @@ export interface DatasetValidationResult {
 }
 
 export interface DatasetUploadInput {
+  managerId: string
   file: File
   name: string
   customer?: string

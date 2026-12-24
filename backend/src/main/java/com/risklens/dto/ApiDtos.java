@@ -41,10 +41,11 @@ public final class ApiDtos {
             @NotBlank(message = "Password is required")
             String password,
 
-            Boolean keepSignedIn
+            Boolean keepSignedIn,
+            String role
     ) {
         public LoginRequest(String email, String password) {
-            this(email, password, Boolean.TRUE);
+            this(email, password, Boolean.TRUE, null);
         }
     }
 
@@ -111,6 +112,7 @@ public final class ApiDtos {
     public record MemberDetailDto(
             String id,
             String ageBand,
+            String reportedConditions,
             String tier,
             int riskScore,
             List<Integer> scoreTrend,
@@ -134,6 +136,7 @@ public final class ApiDtos {
     public record MemberPreviewDto(
             String id,
             String ageBand,
+            String reportedConditions,
             String tier,
             int riskScore,
             List<Integer> scoreTrend,

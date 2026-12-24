@@ -1,3 +1,4 @@
+import { riskStyle } from '@/lib/riskStyle'
 import { Link } from 'react-router-dom'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { TierChip } from '@/components/common/TierChip'
@@ -27,12 +28,12 @@ export function MemberRow({
       </Avatar>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-foreground">{member.id}</span>
-          <TierChip tier={member.tier} />
+          <span className="text-sm font-semibold text-foreground">{member.id}<span className="block text-xs font-normal text-muted">{member.reportedConditions}</span></span>
+          <TierChip tier={member.tier} score={member.riskScore} />
         </div>
         <div className="mt-1.5 flex items-center gap-2">
-          <ScoreBar score={member.riskScore} className="max-w-40 flex-1" />
-          <span className="text-xs font-bold tabular-nums text-muted">{member.riskScore}</span>
+          <ScoreBar tier={member.tier} score={member.riskScore} className="max-w-40 flex-1" />
+          <span className={`text-xs font-bold tabular-nums ${riskStyle(member.tier, member.riskScore).ink}`}>{member.riskScore}</span>
         </div>
         {reason && topReasons > 0 && (
           <p className="mt-1.5 truncate text-xs text-muted">

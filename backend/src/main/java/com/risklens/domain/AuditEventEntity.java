@@ -114,4 +114,8 @@ public class AuditEventEntity {
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
+
+    @Column(name = "actor_id")
+    private UUID actorId;
+    public void setActorId(UUID actorId) { this.actorId = actorId; }
 }

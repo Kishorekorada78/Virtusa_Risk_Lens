@@ -1,3 +1,4 @@
+import { WardSelect } from './WardSelect'
 import { useCallback, useRef, useState, type DragEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -34,6 +35,7 @@ const NEXT_STEPS = [
 /** Upload page: retains the real File object, runs validation, uploads via API, and shows dataset summary. */
 export function UploadPage() {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [managerId, setManagerId] = useState('')
   const [dragOver, setDragOver] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [validation, setValidation] = useState<DatasetValidationResult | null>(null)
@@ -83,7 +85,7 @@ export function UploadPage() {
   const checks = validation?.checks ?? null
   const allRevealed = checks !== null
   const allPassed = validation?.allPassed ?? false
-  const canRegister = !!selectedFile && allPassed && !validate.isPending && submitStatus === 'idle' && !uploadResult
+  const canRegister = !!managerId && !!selectedFile && allPassed && !validate.isPending && submitStatus === 'idle' && !uploadResult
 
   const onSubmit = handleSubmit((values) => {
     if (!canRegister || !selectedFile) return
@@ -91,6 +93,7 @@ export function UploadPage() {
     uploadDataset.mutate(
       {
         file: selectedFile,
+        managerId,
         name: values.name.trim() || selectedFile.name,
         customer: values.customer.trim() || undefined,
         description: values.description.trim() || undefined,
@@ -284,6 +287,7 @@ export function UploadPage() {
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
+              <WardSelect value={managerId} change={setManagerId} />
               <Label htmlFor="dataset-desc">What does this file contain?</Label>
               <Textarea
                 id="dataset-desc"

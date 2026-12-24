@@ -1,0 +1,25 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+
+e [label="Engineer" shape=oval fillcolor="#EAF0FD"];
+u [label="1   Check file" ];
+a [label="2   Apply approved mapping" ];
+v [label="ML validation and prediction" fillcolor="#153B59" fontcolor="white"];
+d [label="D1   Dataset and mappings" shape=cylinder fillcolor="#E4F2E9"];
+r [label="D2   Runs and predictions" shape=cylinder fillcolor="#E4F2E9"];
+w [label="3   Build ward list" ];
+h [label="D3   Reviews and tasks" shape=cylinder fillcolor="#E4F2E9"];
+c [label="Manager" shape=oval fillcolor="#EAF0FD"];
+e -> u [label="CSV + ward" ];
+u -> d [label="Rows + matches" ];
+u -> v [label="Headers and rows" ];
+d -> a [label="Source values" ];
+a -> v [label="Rows and scores" dir=both];
+a -> r [label="Run data" ];
+r -> w [label="Assigned records" ];
+w -> c [label="Ranked list" ];
+c -> h [label="Review via API" ];
+h -> w [label="Task state" constraint=false];
+}

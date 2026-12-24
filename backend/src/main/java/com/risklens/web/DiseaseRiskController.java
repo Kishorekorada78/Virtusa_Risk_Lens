@@ -55,7 +55,7 @@ public class DiseaseRiskController {
     public Map<String, Object> scoreBatch(@RequestBody Map<String, Object> request) {
         Map<String, Object> result = forward("/ml/disease-risk/score-batch", request);
         if (result.get("results") instanceof List<?> rows && !rows.isEmpty()
-                && rows.getFirst() instanceof Map<?, ?> first) {
+                && rows.get(0) instanceof Map<?, ?> first) {
             recordActivity(first.get("modelId"), rows.size());
         }
         return result;

@@ -155,4 +155,9 @@ public class MemberEntity implements Persistable<UUID> {
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    @Column(name = "reported_conditions", length = 160)
+    private String reportedConditions;
+    public String getReportedConditions() { return reportedConditions; }
+    public void setReportedConditions(String value) { reportedConditions = value; }
 }

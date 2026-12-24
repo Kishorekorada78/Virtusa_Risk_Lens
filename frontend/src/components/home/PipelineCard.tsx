@@ -14,10 +14,10 @@ const STEP_ICONS: Record<string, LucideIcon> = {
 }
 
 const CARE_STEP_DETAILS: Record<string, { label: string; caption: string }> = {
-  'step-upload': { label: 'Add health records', caption: 'Upload the file to begin' },
-  'step-map': { label: 'Check health details', caption: 'Care team checks the information' },
-  'step-score': { label: 'Review care needs', caption: 'Waiting for health details to be checked' },
-  'step-work': { label: 'Plan a follow-up', caption: 'Care team call or visit' },
+  'step-upload': { label: 'File upload', caption: 'Upload the file to begin' },
+  'step-map': { label: 'Column matching', caption: 'Care team checks the information' },
+  'step-score': { label: 'Risk scores', caption: 'Waiting for health details to be checked' },
+  'step-work': { label: 'Care review', caption: 'Care team call or visit' },
 }
 
 /**
@@ -58,7 +58,7 @@ export function PipelineCard() {
           <h2 className="font-heading text-base font-semibold">Care review progress</h2>
         </div>
         <span className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-muted-strong dark:text-muted">
-          {showSample ? 'Sample care process' : data.datasetName ? 'Health records ready' : 'Care process active'}
+          {showSample ? 'Sample care process' : doneCount >= 3 ? 'Health records ready' : 'Care process active'}
         </span>
       </div>
       {data.steps.length === 0 ? (
@@ -112,7 +112,7 @@ export function PipelineCard() {
                     </span>
                   )}
                   <span className="hidden text-[11px] leading-tight text-muted sm:block">
-                    {CARE_STEP_DETAILS[step.id]?.caption ?? step.caption}
+                    {step.caption?.replace(/^1 member\(s\) worked$/, '1 record reviewed or assigned').replace('member(s) worked', 'records reviewed or assigned') || CARE_STEP_DETAILS[step.id]?.caption}
                   </span>
                 </li>
               )
