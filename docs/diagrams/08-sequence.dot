@@ -1,0 +1,62 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+graph [ranksep=.47 nodesep=.92 forcelabels=true splines=line];node [shape=box width=1.2 fontsize=15];edge[fontsize=13];ui [label="Browser" group=ui];api [label="Spring API" group=api];ml [label="FastAPI" group=ml];db [label="PostgreSQL" group=db];{rank=same;ui;api;ml;db;}
+ui -> api -> ml -> db [style=invis weight=120];
+{rank=same;ui0 [shape=point fixedsize=true width=.035 height=.035 group=ui];api0 [shape=point fixedsize=true width=.035 height=.035 group=api];ml0 [shape=point fixedsize=true width=.035 height=.035 group=ml];db0 [shape=point fixedsize=true width=.035 height=.035 group=db];ui0 -> api0 -> ml0 -> db0 [style=invis weight=100];}
+ui -> ui0 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api -> api0 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml -> ml0 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db -> db0 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ui0 -> api0 [label="" xlabel="Approve mapping" constraint=false];
+{rank=same;ui1 [shape=point fixedsize=true width=.035 height=.035 group=ui];api1 [shape=point fixedsize=true width=.035 height=.035 group=api];ml1 [shape=point fixedsize=true width=.035 height=.035 group=ml];db1 [shape=point fixedsize=true width=.035 height=.035 group=db];ui1 -> api1 -> ml1 -> db1 [style=invis weight=100];}
+ui0 -> ui1 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api0 -> api1 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml0 -> ml1 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db0 -> db1 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api1 -> db1 [label="" xlabel="Read rows and matches" constraint=false];
+{rank=same;ui2 [shape=point fixedsize=true width=.035 height=.035 group=ui];api2 [shape=point fixedsize=true width=.035 height=.035 group=api];ml2 [shape=point fixedsize=true width=.035 height=.035 group=ml];db2 [shape=point fixedsize=true width=.035 height=.035 group=db];ui2 -> api2 -> ml2 -> db2 [style=invis weight=100];}
+ui1 -> ui2 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api1 -> api2 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml1 -> ml2 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db1 -> db2 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api2 -> ml2 [label="" xlabel="Validate rows" constraint=false];
+{rank=same;ui3 [shape=point fixedsize=true width=.035 height=.035 group=ui];api3 [shape=point fixedsize=true width=.035 height=.035 group=api];ml3 [shape=point fixedsize=true width=.035 height=.035 group=ml];db3 [shape=point fixedsize=true width=.035 height=.035 group=db];ui3 -> api3 -> ml3 -> db3 [style=invis weight=100];}
+ui2 -> ui3 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api2 -> api3 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml2 -> ml3 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db2 -> db3 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml3 -> api3 [label="" xlabel="Valid rows and issues" constraint=false];
+{rank=same;ui4 [shape=point fixedsize=true width=.035 height=.035 group=ui];api4 [shape=point fixedsize=true width=.035 height=.035 group=api];ml4 [shape=point fixedsize=true width=.035 height=.035 group=ml];db4 [shape=point fixedsize=true width=.035 height=.035 group=db];ui4 -> api4 -> ml4 -> db4 [style=invis weight=100];}
+ui3 -> ui4 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api3 -> api4 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml3 -> ml4 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db3 -> db4 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api4 -> ml4 [label="" xlabel="Predict batch" constraint=false];
+{rank=same;ui5 [shape=point fixedsize=true width=.035 height=.035 group=ui];api5 [shape=point fixedsize=true width=.035 height=.035 group=api];ml5 [shape=point fixedsize=true width=.035 height=.035 group=ml];db5 [shape=point fixedsize=true width=.035 height=.035 group=db];ui5 -> api5 -> ml5 -> db5 [style=invis weight=100];}
+ui4 -> ui5 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api4 -> api5 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml4 -> ml5 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db4 -> db5 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml5 -> api5 [label="" xlabel="Scores and reasons" constraint=false];
+{rank=same;ui6 [shape=point fixedsize=true width=.035 height=.035 group=ui];api6 [shape=point fixedsize=true width=.035 height=.035 group=api];ml6 [shape=point fixedsize=true width=.035 height=.035 group=ml];db6 [shape=point fixedsize=true width=.035 height=.035 group=db];ui6 -> api6 -> ml6 -> db6 [style=invis weight=100];}
+ui5 -> ui6 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api5 -> api6 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml5 -> ml6 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db5 -> db6 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api6 -> db6 [label="" xlabel="Save results and delivery" constraint=false];
+{rank=same;ui7 [shape=point fixedsize=true width=.035 height=.035 group=ui];api7 [shape=point fixedsize=true width=.035 height=.035 group=api];ml7 [shape=point fixedsize=true width=.035 height=.035 group=ml];db7 [shape=point fixedsize=true width=.035 height=.035 group=db];ui7 -> api7 -> ml7 -> db7 [style=invis weight=100];}
+ui6 -> ui7 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api6 -> api7 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml6 -> ml7 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db6 -> db7 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db7 -> api7 [label="" xlabel="Commit succeeds" constraint=false];
+{rank=same;ui8 [shape=point fixedsize=true width=.035 height=.035 group=ui];api8 [shape=point fixedsize=true width=.035 height=.035 group=api];ml8 [shape=point fixedsize=true width=.035 height=.035 group=ml];db8 [shape=point fixedsize=true width=.035 height=.035 group=db];ui8 -> api8 -> ml8 -> db8 [style=invis weight=100];}
+ui7 -> ui8 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api7 -> api8 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+ml7 -> ml8 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+db7 -> db8 [label="" arrowhead=none style=dashed color="#8FA6B4" weight=100];
+api8 -> ui8 [label="" xlabel="Pipeline status" constraint=false];
+
+}

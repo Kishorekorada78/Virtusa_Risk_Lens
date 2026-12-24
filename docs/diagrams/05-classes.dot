@@ -1,0 +1,18 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+node [shape=record style=filled];{rank=same; d;c;} {rank=same; run;p;} d -> repo [style=invis];repo -> run [style=invis]; c -> p [style=invis];
+m [label="{MappingService|+ approveMappingAndScore()\l+ scoreDataset()\l- executeScoring()\l}" ];
+d [label="{DatasetService|+ resolveDataset()\l+ readRawRows()\l+ persistValidationIssues()\l}" ];
+c [label="{MlServiceClient|+ validateRows()\l+ predictBatch()\l}" ];
+run [label="{ScoringRunEntity|status\lhighThreshold\lmediumThreshold\l}" ];
+repo [label="{ScoringRunRepository|+ deliverToWard()\l}" ];
+p [label="{RiskPredictionEntity|riskScore\ltier\lreasonsJson\l}" ];
+m -> d [label="uses" ];
+m -> c [label="uses" ];
+m -> repo [label="calls" ];
+m -> run [label="creates" ];
+m -> p [label="creates" ];
+p -> run [label="many to one" style=dashed];
+}

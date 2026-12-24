@@ -1,0 +1,25 @@
+digraph RiskLens {
+graph [bgcolor="white" pad=0.14 ranksep=0.37 nodesep=0.28 splines=polyline fontname="Arial" fontsize=13];
+node [shape=box style="rounded,filled" fillcolor="#EDF5FC" color="#33657B" fontcolor="#102F47" fontname="Arial" penwidth=1.1 margin="0.15,0.09" fontsize=14];
+edge [fontname="Arial" color="#147571" fontcolor="#164C51" fontsize=11 arrowsize=0.72 penwidth=1.2];
+
+u [label="UploadPage and MappingPage" ];
+w [label="ScoreInboxPage and WorklistPage" ];
+a [label="DatasetController\nMappingController" ];
+b [label="ScoreDeliveryController\nWorklistController" ];
+c [label="DatasetService\nMappingService" fillcolor="#153B59" fontcolor="white"];
+d [label="ScoreDeliveryService\nWorklistService" fillcolor="#153B59" fontcolor="white"];
+r [label="Repositories and JdbcTemplate" ];
+v [label="MlServiceClient" ];
+m [label="FastAPI /ml" ];
+p [label="PostgreSQL" shape=cylinder fillcolor="#E4F2E9"];
+u -> a [label="" ];
+w -> b [label="" ];
+a -> c [label="" ];
+b -> d [label="" ];
+c -> r [label="" ];
+d -> r [label="" ];
+c -> v [label="" ];
+v -> m [label="" ];
+r -> p [label="" ];
+}
