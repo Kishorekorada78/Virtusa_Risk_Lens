@@ -1,3 +1,4 @@
+import { riskStyle } from '@/lib/riskStyle'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -229,7 +230,7 @@ export function MemberPage() {
                 label={`Risk score ${member.riskScore} of 100${showSample ? ' (sample)' : ''}`}
               >
                 <div className="flex flex-col items-center">
-                  <span className="font-heading text-3xl font-bold tabular-nums">{member.riskScore}</span>
+                  <span className={`font-heading text-3xl font-bold tabular-nums ${riskStyle(member.tier, member.riskScore).ink}`}>{member.riskScore}</span>
                   <span className="text-[11px] font-medium text-muted">
                     Sample score / 100
                   </span>
@@ -237,7 +238,7 @@ export function MemberPage() {
               </ProgressRing>
               <div className="flex flex-col items-start gap-2">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <TierChip tier={member.tier} />
+                  <TierChip tier={member.tier} score={member.riskScore} />
                   {member.rank && member.cohortTotal && (
                     <span className="text-xs font-medium text-muted">
                     Record {member.rank} of {member.cohortTotal} in this group

@@ -1,3 +1,4 @@
+import { riskStyle } from '@/lib/riskStyle'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, ChevronRight } from 'lucide-react'
@@ -81,7 +82,7 @@ export function MembersPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-foreground">{m.id}</span>
-                        <TierChip tier={m.tier} />
+                        <TierChip tier={m.tier} score={m.riskScore} />
                       </div>
                       <p className="text-xs text-muted">
                         {m.reportedConditions} · {m.ageBand} · checked {formatDate(m.lastReviewedAt)}
@@ -93,8 +94,8 @@ export function MembersPage() {
                     />
                   </div>
                   <div className="mt-3 flex items-center gap-2">
-                    <ScoreBar score={m.riskScore} className="flex-1" />
-                    <span className="text-sm font-bold tabular-nums">{m.riskScore}</span>
+                    <ScoreBar tier={m.tier} score={m.riskScore} className="flex-1" />
+                    <span className={`text-sm font-bold tabular-nums ${riskStyle(m.tier, m.riskScore).ink}`}>{m.riskScore}</span>
                   </div>
                   <ul className="mt-3 flex flex-col gap-1.5">
                     {m.reasons.slice(0, 2).map((r) => (

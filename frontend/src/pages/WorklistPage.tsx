@@ -1,3 +1,4 @@
+import { riskStyle } from '@/lib/riskStyle'
 import { clinicalReasonLabel } from '@/lib/clinicalLanguage'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -77,7 +78,7 @@ export function WorklistPage() {
       <PageTransition>
         <PageHeader
           title="Patient review list"
-          description="Records are ordered by the sample score. A score out of 100 is not a percent chance or diagnosis. Choose a row to review the health details behind it."
+          description="Records are ordered by the sample score. A score out of 100 is not a percent chance or diagnosis. A rounded score of 0 does not rule out risk."
           dataSource={dataSource}
         />
 
@@ -115,7 +116,7 @@ export function WorklistPage() {
                 <SelectItem value="all">All levels</SelectItem>
                 <SelectItem value="high">High</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
-                <SelectItem value="lower">Lower</SelectItem>
+                <SelectItem value="lower">Low incl. 0</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -232,11 +233,11 @@ export function WorklistPage() {
                             <TableCell className="whitespace-nowrap text-muted">{m.ageBand}</TableCell>
                             <TableCell className="whitespace-nowrap">
                               <span className="flex items-center gap-2">
-                                <ScoreBar score={m.riskScore} className="w-14" />
-                                <span className="text-sm font-bold tabular-nums">{m.riskScore}</span>
+                                <ScoreBar tier={m.tier} score={m.riskScore} className="w-14" />
+                                <span className={`text-sm font-bold tabular-nums ${riskStyle(m.tier, m.riskScore).ink}`}>{m.riskScore}</span>
                               </span>
                             </TableCell>
-                            <TableCell className="whitespace-nowrap"><TierChip tier={m.tier} /></TableCell>
+                            <TableCell className="whitespace-nowrap"><TierChip tier={m.tier} score={m.riskScore} /></TableCell>
                             <TableCell className="max-w-36">
                               <span className="block truncate text-muted">{reason?.label ?? 'None recorded'}</span>
                             </TableCell>
@@ -340,7 +341,7 @@ export function WorklistPage() {
             </SheetHeader>
 
             <div className="mt-2 flex items-center gap-3">
-              <TierChip tier={selected.tier} />
+              <TierChip tier={selected.tier} score={selected.riskScore} />
               <p className="text-xs text-muted">
                 Last checked {formatDate(selected.lastReviewedAt)}
               </p>

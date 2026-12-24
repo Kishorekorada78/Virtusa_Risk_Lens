@@ -1,25 +1,15 @@
 import type { Tier } from '@/types/domain'
 import { cn } from '@/lib/utils'
+import { riskStyle } from '@/lib/riskStyle'
 
-const LABELS: Record<Tier, string> = { high: 'High score', medium: 'Middle score', lower: 'Lower score' }
-const CLASSES: Record<Tier, string> = {
-  high: 'bg-accent text-on-accent',
-  medium:
-    'border border-gold/30 bg-gold-soft text-gold-text dark:border-gold/30 dark:bg-gold-soft dark:text-gold',
-  lower: 'border border-border bg-surface-2 text-muted-strong dark:text-muted',
-}
-
-/** Risk-tier chip. High = filled accent, Medium = soft accent, Lower = neutral. Text label always present. */
-export function TierChip({ tier, className }: { tier: Tier; className?: string }) {
+export function TierChip({ tier, score, className }: { tier: Tier; score: number; className?: string }) {
+  const style = riskStyle(tier, score)
   return (
     <span
-      className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
-        CLASSES[tier],
-        className,
-      )}
+      className={cn('inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', style.badge, className)}
+      title={score === 0 ? 'Rounded sample score of 0. Actual risk may still exist.' : undefined}
     >
-      {LABELS[tier]}
+      {style.label}
     </span>
   )
 }

@@ -167,7 +167,7 @@ function WhyThisMember({ focusMemberId, showSample }: { focusMemberId: string; s
           </span>
           <h2 className="font-heading text-base font-semibold">Why this record is shown</h2>
         </div>
-        <TierChip tier={member.tier} />
+        <TierChip tier={member.tier} score={member.riskScore} />
       </div>
       <p className="mt-1 text-xs text-muted">
         Highest sample score today: <strong className="text-foreground">{member.id}</strong>
